@@ -115,7 +115,7 @@ async fn the_same_order_comes_from_the_disk() {
     let ordered = many.order_with(&sorter(16 << 20)).await;
     assert_eq!(ordered.text().await, expected);
     let copies = many.0.len() - document.0.len();
-    assert_eq!(ordered.repetitions.parts, copies as u64);
+    assert_eq!(ordered.repetitions.parts.count(), copies as u64);
 }
 
 /// Three things that the functional syntax of the tests cannot say. The two

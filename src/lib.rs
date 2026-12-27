@@ -7,6 +7,7 @@ mod limits;
 mod ordered;
 mod part;
 mod place;
+mod repetitions;
 mod row;
 mod session;
 mod stage;
@@ -15,6 +16,7 @@ pub use {
     error::{Budget, OrderingError},
     limits::OrderingLimits,
     ordered::OrderedOntology,
-    part::{Group, OntologyPart, OrderedPart, PartComments, Repetitions},
+    part::{Group, OntologyPart, OrderedPart, PartComments},
+    repetitions::{Repeated, Repetitions},
     stage::OrderingStage,
 };

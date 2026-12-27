@@ -34,6 +34,9 @@ therefore counts three things apart:
 | `operands` | operands of a set in one axiom |
 | `annotations` | annotations of one axiom, or of one annotation |
 
+Each has a `count`, and the position of the `first` one if you gave the parts
+with `OrderingStage::insert_at`. A program can then point to the line.
+
 The syntax needs two operands in `DisjointClasses(ex:Cup ex:Cup)`, so there the
 name is written twice and is not counted.
 

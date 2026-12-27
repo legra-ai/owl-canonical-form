@@ -22,6 +22,10 @@ impl PartKey {
         &self.0
     }
 
+    pub(crate) fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+
     /// The memory that the key takes, inline and on the heap.
     pub(crate) const fn retained_bytes(&self) -> usize {
         size_of::<Self>() + self.0.capacity()
@@ -37,15 +41,18 @@ pub(crate) struct PartRow {
     above: Vec<CommentRow>,
     // bounded: by the byte limit of one part.
     beside: Vec<CommentRow>,
+    /// Where the part is in the source, if that is known.
+    place: Option<SourcePlace>,
 }
 
 impl PartRow {
-    pub(crate) fn new(key: PartKey, comments: PartComments) -> Self {
+    pub(crate) fn new(key: PartKey, comments: PartComments, place: Option<SourcePlace>) -> Self {
         let rows = |comments: Vec<Comment>| comments.iter().map(CommentRow::new).collect();
         Self {
             key,
             above: rows(comments.above),
             beside: rows(comments.beside),
+            place,
         }
     }
 
@@ -56,6 +63,10 @@ impl PartRow {
 
     pub(crate) const fn key(&self) -> &PartKey {
         &self.key
+    }
+
+    pub(crate) const fn place(&self) -> Option<SourcePlace> {
+        self.place
     }
 
     pub(crate) fn into_parts(self) -> (PartKey, PartComments) {
@@ -75,12 +86,33 @@ impl PartRow {
     }
 }
 
+/// A position in the source, as it goes to the disk. They sort by offset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) struct SourcePlace {
+    offset: u64,
+    line: NonZeroU64,
+}
+
+impl From<DocumentPosition> for SourcePlace {
+    fn from(position: DocumentPosition) -> Self {
+        Self {
+            offset: position.byte_offset(),
+            line: position.line(),
+        }
+    }
+}
+
+impl From<SourcePlace> for DocumentPosition {
+    fn from(place: SourcePlace) -> Self {
+        Self::new(place.offset, place.line)
+    }
+}
+
 /// A comment as it goes to the disk.
 #[derive(Debug, Serialize, Deserialize)]
 struct CommentRow {
     text: String,
-    offset: u64,
-    line: NonZeroU64,
+    place: SourcePlace,
     is_detached: bool,
 }
 
@@ -88,8 +120,7 @@ impl CommentRow {
     fn new(comment: &Comment) -> Self {
         Self {
             text: comment.text().to_owned(),
-            offset: comment.position().byte_offset(),
-            line: comment.position().line(),
+            place: comment.position().into(),
             is_detached: comment.is_detached(),
         }
     }
@@ -101,7 +132,6 @@ impl CommentRow {
 
 impl From<CommentRow> for Comment {
     fn from(row: CommentRow) -> Self {
-        let position = DocumentPosition::new(row.offset, row.line);
-        Self::new(row.text, position, row.is_detached)
+        Self::new(row.text, row.place.into(), row.is_detached)
     }
 }

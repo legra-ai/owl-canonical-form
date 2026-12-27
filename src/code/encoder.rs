@@ -3,8 +3,9 @@
 use {
     super::{Damaged, Decoder, Names},
     crate::{
-        Budget, OrderingError, OrderingLimits, Repetitions,
+        Budget, OrderingError, OrderingLimits,
         anonymous::{Description, Digest},
+        repetitions::LeftOut,
     },
     std::ops::Range,
 };
@@ -32,7 +33,7 @@ pub(crate) struct Encoder {
     bytes: Vec<u8>,
     depth: usize,
     limits: OrderingLimits,
-    repetitions: Repetitions,
+    left_out: LeftOut,
     pub(super) names: Names,
 }
 
@@ -56,8 +57,7 @@ impl Encoder {
             bytes: Vec::new(),
             depth: 0,
             limits,
-            repetitions: Repetitions {
-                parts: 0,
+            left_out: LeftOut {
                 operands: 0,
                 annotations: 0,
             },
@@ -75,8 +75,8 @@ impl Encoder {
     }
 
     /// What was left out of the sets.
-    pub(crate) const fn repetitions(&self) -> Repetitions {
-        self.repetitions
+    pub(crate) const fn left_out(&self) -> LeftOut {
+        self.left_out
     }
 
     /// The anonymous individuals of the source, once for each place.
@@ -180,14 +180,14 @@ impl Encoder {
     ) -> Result<(), OrderingError> {
         let distinct = self.members(items)?;
         let written = distinct.max(minimum);
-        self.repetitions.operands += items.len().saturating_sub(written) as u64;
+        self.left_out.operands += items.len().saturating_sub(written) as u64;
         Ok(())
     }
 
     /// The annotations of an axiom or of another annotation.
     pub(super) fn annotations<T: Code>(&mut self, items: &[T]) -> Result<(), OrderingError> {
         let distinct = self.members(items)?;
-        self.repetitions.annotations += (items.len() - distinct) as u64;
+        self.left_out.annotations += (items.len() - distinct) as u64;
         Ok(())
     }
 

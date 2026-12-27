@@ -55,6 +55,6 @@ async fn an_ontology_is_read_in_document_order() -> Result<(), Box<dyn Error>> {
         "DisjointClasses",
     ];
     assert_eq!(lines, expected);
-    assert_eq!(repetitions.parts, 1);
+    assert_eq!(repetitions.parts.count(), 1);
     Ok(())
 }

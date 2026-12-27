@@ -1,6 +1,7 @@
 //! The parts of an ontology, as they go in and as they come out.
 
 use {
+    crate::{OrderingError, OrderingLimits, code::Encoder, place::Place},
     iri_rfc3987::Iri,
     owl_structural_model::{Annotation, Axiom, BlankNodeId, Comment, EventComments, OntologyId},
 };
@@ -16,6 +17,24 @@ pub enum OntologyPart {
     Annotation(Box<Annotation>),
     /// An axiom with its annotations.
     Axiom(Box<Axiom>),
+}
+
+impl OntologyPart {
+    /// What the part says, as bytes. Two parts say the same if and only if
+    /// their bytes are the same: the operands of a set are sorted, and each
+    /// comes once. An anonymous individual counts with its scope and label.
+    ///
+    /// A program can use this to check that a document has what it wrote. The
+    /// time grows with the length of the part, while `==` on two axioms with
+    /// large sets takes the square of that.
+    ///
+    /// # Errors
+    ///
+    /// [`OrderingError::Budget`] when the part is too long or nests too deep.
+    pub fn content(&self, limits: OrderingLimits) -> Result<Vec<u8>, OrderingError> {
+        let mut encoder = Encoder::new(limits);
+        Ok(Place::unplaced(self, &mut encoder)?.into_bytes())
+    }
 }
 
 /// The comments that belong to one part, in the order of the document.
@@ -119,26 +138,5 @@ impl OrderedPart {
     #[must_use]
     pub fn into_parts(self) -> (OntologyPart, PartComments) {
         (self.part, self.comments)
-    }
-}
-
-/// How much of the document came more than once and is written once.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Repetitions {
-    /// Axioms, imports and annotations of the ontology.
-    pub parts: u64,
-    /// Operands of a set within one axiom, such as the second `ex:Cup` in
-    /// `DisjointClasses(ex:Cup ex:Cup ex:Jug)`. A program that compares the
-    /// operands pair by pair reads that as "no cup is a cup".
-    pub operands: u64,
-    /// Annotations within the annotations of one axiom or annotation.
-    pub annotations: u64,
-}
-
-impl Repetitions {
-    pub(crate) const fn add(&mut self, other: Self) {
-        self.parts += other.parts;
-        self.operands += other.operands;
-        self.annotations += other.annotations;
     }
 }
