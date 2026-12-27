@@ -10,9 +10,9 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "async-fs-io"
-version = "0.2.24"
+version = "0.2.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c32de30a3c1da2c3f95c1c9dbeee8202d24e738cb6560029255647d035aba13"
+checksum = "612ab610182dec2e470f48f9a81fa2762c05edb20abfe3f58ee9aeb83f85f39c"
 dependencies = [
  "fs2",
  "tempfile",
@@ -101,7 +101,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -354,9 +354,9 @@ dependencies = [
 
 [[package]]
 name = "iri-namespace"
-version = "0.2.48"
+version = "0.2.50"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "383e5245698ba1127a44ebaee168261023ea73349a4220d4f65e9688d6b77b69"
+checksum = "ab891af45832cc6c05b5886b84441300f2c205a35d0fcb2b0eca0050f98a678a"
 dependencies = [
  "borrow-or-share",
  "iri-rfc3987",
@@ -409,9 +409,9 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "memory-budget"
-version = "0.1.39"
+version = "0.1.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7913d1d6813f6f3d976df84863007c5656276a3f5e084519d983779700be8134"
+checksum = "ac779b3d41d73a230738e0df5a4f8185a5fa8447f9607c47848751f76fea64ee"
 dependencies = [
  "rhusky",
 ]
@@ -468,9 +468,9 @@ dependencies = [
 
 [[package]]
 name = "owl-structural-model"
-version = "2.3.48"
+version = "2.3.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ea6ada85370c496f700fecc2b6984e2f0cd6c3fdd65ab94e834e7fd13351a5b"
+checksum = "cd844a1272d09357b83ef0dc3f415d12949d35dac3a05684cc2a44e579dbd75d"
 dependencies = [
  "futures-core",
  "iri-rfc3987",
@@ -589,9 +589,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-structural-model"
-version = "0.7.43"
+version = "0.7.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eeda72b4a6c5b1a5af1cd785900dc039be056a62b0665e3485082fea7b8ae669"
+checksum = "1ac0364941387cb8468382b13378c89f3a5b08e4dd4de6827814b0a745e99fca"
 dependencies = [
  "borrow-or-share",
  "iri-rfc3987",
@@ -630,7 +630,7 @@ checksum = "92ecd8964f8453721699a1ed72037b0db49ce2f5a5138486ee89bed6f67cdf3a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -723,7 +723,7 @@ checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -751,9 +751,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sort-governor"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "348cd0d354b2cb859c34d07f3f5e9d6f9f32a989425e4714b831e2d20d57b860"
+checksum = "25cc5d4a62e9ab57273cb5043d6acf15bb9e25e554ad7317d57557f246bdc81c"
 dependencies = [
  "async-fs-io",
  "ciborium",
@@ -779,9 +779,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.10"
+version = "3.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+checksum = "5a94fe7f87ab77057b1672484e386eb8645b0b9b59db4ee8caca9ee41997aef2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -818,7 +818,7 @@ checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -840,7 +840,7 @@ checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -892,7 +892,7 @@ checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
 ]
 
 [[package]]
@@ -976,7 +976,7 @@ dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.11",
  "wasm-bindgen-shared",
 ]
 
