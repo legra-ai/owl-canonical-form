@@ -18,8 +18,8 @@ async fn a_set_with_very_many_operands_is_sorted_in_time() {
     let class = |n: usize| ClassExpression::named(ex(&format!("C{n}")));
     let axiom = Axiom::disjoint_classes(names.into_iter().map(class).collect()).unwrap();
     let ordered = Document::of([axiom.clone(), axiom]).order().await;
-    assert_eq!(ordered.repetitions.parts, 1);
-    assert_eq!(ordered.repetitions.operands, 2 * 100_000);
+    assert_eq!(ordered.repetitions.parts.count(), 1);
+    assert_eq!(ordered.repetitions.operands.count(), 2 * 100_000);
     let OntologyPart::Axiom(axiom) = ordered.parts[0].part() else {
         panic!("an axiom")
     };
@@ -102,7 +102,7 @@ fn order_on_a_small_stack(make: impl Fn() -> Axiom + Send + 'static) {
             let mut ontology = Box::pin(stage.finish()).await.unwrap();
             assert!(Box::pin(ontology.next_part()).await.unwrap().is_some());
             assert!(Box::pin(ontology.next_part()).await.unwrap().is_none());
-            assert_eq!(ontology.repetitions().parts, 1);
+            assert_eq!(ontology.repetitions().parts.count(), 1);
         });
     };
     let thread = std::thread::Builder::new().stack_size(1 << 20);

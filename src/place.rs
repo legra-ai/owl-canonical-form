@@ -82,6 +82,20 @@ impl Place {
         Ok(PartKey::new(encoder.take()))
     }
 
+    /// As [`Self::key`], but without the group of an axiom, which takes time to
+    /// find.
+    pub(crate) fn unplaced(
+        part: &OntologyPart,
+        encoder: &mut Encoder,
+    ) -> Result<PartKey, OrderingError> {
+        let OntologyPart::Axiom(axiom) = part else {
+            return Self::key(part, encoder);
+        };
+        encoder.tag(Section::General as u8);
+        axiom.encode(encoder)?;
+        Ok(PartKey::new(encoder.take()))
+    }
+
     /// Write what the part says, without its place.
     pub(crate) fn content(part: &OntologyPart, out: &mut Encoder) -> Result<(), OrderingError> {
         match part {

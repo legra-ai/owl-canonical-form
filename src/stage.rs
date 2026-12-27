@@ -7,10 +7,10 @@ use {
         anonymous::{Digest, Waiting},
         code::Encoder,
         place::Place,
-        row::{PartKey, PartRow},
+        row::{PartKey, PartRow, SourcePlace},
         session::Sorting,
     },
-    owl_structural_model::OntologyId,
+    owl_structural_model::{DocumentPosition, OntologyId},
     sort_governor::SorterHandle,
 };
 
@@ -46,30 +46,56 @@ impl OrderingStage {
         })
     }
 
-    /// Add a part with the comments that belong to it. They make no difference
-    /// to the order.
+    /// Add a part with the comments that belong to it, as
+    /// [`Self::insert_at`] does, but without a position.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::insert_at`].
+    pub async fn insert(
+        &mut self,
+        part: OntologyPart,
+        comments: PartComments,
+    ) -> Result<(), OrderingError> {
+        self.insert_part(part, comments, None).await
+    }
+
+    /// Add a part with the comments that belong to it and its position in the
+    /// source, which [`Repetitions`] tells when the part is a repetition. They
+    /// make no difference to the order.
     ///
     /// # Errors
     ///
     /// [`OrderingError::SecondHeader`], [`OrderingError::Budget`], and the
     /// errors of the sort. The stage cannot
     /// go on after an error.
-    pub async fn insert(
+    pub async fn insert_at(
         &mut self,
         part: OntologyPart,
         comments: PartComments,
+        position: DocumentPosition,
+    ) -> Result<(), OrderingError> {
+        self.insert_part(part, comments, Some(position.into()))
+            .await
+    }
+
+    async fn insert_part(
+        &mut self,
+        part: OntologyPart,
+        comments: PartComments,
+        place: Option<SourcePlace>,
     ) -> Result<(), OrderingError> {
         if let OntologyPart::Header(id) = &part {
             self.keep_header(id)?;
         }
         let mut encoder = Encoder::new(self.limits);
         let key = Place::key(&part, &mut encoder)?;
-        self.repetitions.add(encoder.repetitions());
+        self.repetitions.add(encoder.left_out(), place);
         let limit = self.limits.part_bytes;
         if key.as_bytes().len() + comments.text_bytes() > limit {
             return Err(OrderingError::Budget(Budget::PartBytes { limit }));
         }
-        let row = PartRow::new(key, comments);
+        let row = PartRow::new(key, comments, place);
         let individuals = encoder.into_individuals();
         if individuals.is_empty() {
             self.parts.push_part(row).await

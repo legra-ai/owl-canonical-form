@@ -50,7 +50,7 @@ Declaration(Class(ex:A))
 "#
     );
     assert_eq!(ordered.groups(), [Group::Header, Group::Entity(ex("A"))]);
-    assert_eq!(ordered.repetitions.parts, 1);
+    assert_eq!(ordered.repetitions.parts.count(), 1);
 }
 
 #[tokio::test]

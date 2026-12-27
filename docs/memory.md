@@ -46,5 +46,6 @@ set in the other one, so its time grows with the square of the number of
 operands. Here every operand becomes a sequence of bytes in the order of the
 form. Comparing two of them is one pass, and equal bytes mean equal operands.
 
-Do the same in a program that compares an ontology before and after: order both,
-and compare them part by part.
+A program can do the same, for example to check that a document has everything
+that was written to it. `OntologyPart::content` gives the bytes of one part. Two
+parts say the same if their bytes are the same.

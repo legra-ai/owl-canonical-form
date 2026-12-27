@@ -61,7 +61,7 @@ proptest! {
             let document = Document::of(axioms);
             let ordered = document.order().await;
             let text = ordered.text().await;
-            let parts = ordered.parts.len() as u64 + ordered.repetitions.parts;
+            let parts = ordered.parts.len() as u64 + ordered.repetitions.parts.count();
             assert_eq!(parts, document.0.len() as u64);
 
             for part in &document.0 {

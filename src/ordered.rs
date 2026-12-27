@@ -3,7 +3,7 @@
 use crate::{
     Budget, Group, OrderedPart, OrderingError, OrderingLimits, PartComments, Repetitions,
     place::Place,
-    row::{PartKey, PartRow},
+    row::{PartKey, PartRow, SourcePlace},
     session::Sorted,
 };
 
@@ -42,8 +42,9 @@ impl OrderedOntology {
         let Some(row) = self.parts.next().await? else {
             return Ok(None);
         };
+        let place = row.place();
         let (key, comments) = row.into_parts();
-        let comments = self.merge_copies(&key, comments).await?;
+        let comments = self.merge_copies(&key, comments, place).await?;
         let (group, part) = Place::read(&key)?;
         let starts_group = self.group.as_ref() != Some(&group);
         if starts_group {
@@ -61,11 +62,15 @@ impl OrderedOntology {
         &mut self,
         key: &PartKey,
         mut comments: PartComments,
+        mut first: Option<SourcePlace>,
     ) -> Result<PartComments, OrderingError> {
         let limit = self.limits.part_bytes;
         let mut bytes = key.as_bytes().len() + comments.text_bytes();
         while let Some(copy) = self.parts.next_if(|row| row.key() == key).await? {
-            self.repetitions.parts += 1;
+            // Copies come in any order, and the first one is not a repetition.
+            let repeated = first.max(copy.place());
+            first = first.min(copy.place());
+            self.repetitions.parts.add(1, repeated);
             let (_, more) = copy.into_parts();
             bytes += more.text_bytes();
             if bytes > limit {
