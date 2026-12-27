@@ -132,6 +132,30 @@ async fn a_plain_assertion_counts_beside_another_form_of_it() {
     }
 }
 
+/// Swapping both pairs of individuals changes nothing but the comments, so
+/// these have to stay with their individuals when the result is ordered again.
+#[tokio::test]
+async fn comments_stay_with_individuals_that_can_be_swapped() {
+    let properties = ["rdfs:label", "rdfs:comment", "ex:p", "ex:q"];
+    let pairs = properties
+        .iter()
+        .flat_map(|it| properties.map(|noted| (it, noted)));
+    for (property, noted) in pairs {
+        let assertion = |subject: &str, value: &str, about: &str| {
+            let note = format!("Annotation({noted} {about})");
+            format!("AnnotationAssertion({note} {property} {subject} {value})")
+        };
+        let axioms = [
+            format!("# one\n{}", assertion("_:n1_", "_:n2_", "_:n3_")),
+            format!("# two\n{}", assertion("_:n4_", "_:n3_", "_:n2_")),
+        ];
+        let ordered = Axioms(axioms.to_vec()).document().await.order().await;
+        let text = ordered.text().await;
+        let again = ordered.into_document().order().await;
+        assert_eq!(again.text().await, text);
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(400))]
 

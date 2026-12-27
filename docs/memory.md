@@ -15,8 +15,9 @@ an error instead of sorting more slowly.
 Outside that budget, one axiom at a time is in memory, with its comments. While
 the labels of [anonymous individuals](order.md#anonymous-individuals) are found,
 one group of connected ones is in memory, with the axioms about them. Two of them
-are connected if one axiom mentions both. `OrderingLimits` bounds all this. Reaching a bound is an error for which
-`OrderingError::is_budget` is true, not a wrong result.
+are connected if one axiom mentions both. `OrderingLimits` bounds all this.
+Reaching a bound is an error for which `OrderingError::is_budget` is true, not a
+wrong result.
 
 | Bound | Default |
 | --- | --- |

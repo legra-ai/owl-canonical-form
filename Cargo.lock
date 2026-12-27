@@ -572,8 +572,8 @@ dependencies = [
 
 [[package]]
 name = "rdf-canonical-form"
-version = "0.0.13"
-source = "git+https://github.com/legra-ai/rdf-canonical-form?branch=feat%2Fstatement-notes#47c5317756eb822a3f2d44f8a82e2be8cd15d65a"
+version = "0.0.14"
+source = "git+https://github.com/legra-ai/rdf-canonical-form?branch=feat%2Fstatement-notes#1a5db9b3ba94ad02d8d6d273a9f2c5407713ed10"
 dependencies = [
  "blake3",
  "futures-util",
