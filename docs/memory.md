@@ -1,0 +1,37 @@
+---
+title: Memory
+nav_order: 5
+permalink: /memory/
+---
+
+# Memory
+
+The axioms are sorted by
+[sort-governor](https://crates.io/crates/sort-governor). It keeps them in
+memory while they fit in its budget, and in files in the folder you gave it when
+they do not. Give it 16 MiB or more; with a much smaller budget it can fail with
+an error instead of sorting more slowly.
+
+Outside that budget, one axiom at a time is in memory, with its comments.
+`OrderingLimits` bounds it. Reaching a bound is an error for which
+`OrderingError::is_budget` is true, not a wrong result.
+
+| Bound | Default |
+| --- | --- |
+| Bytes of one axiom, with full IRIs and with the comments of all its copies | 64 MiB |
+| Nesting depth of expressions and of annotations | 256, which is also the most |
+
+While an axiom goes in or comes out, it is in memory about three times: as you
+gave it, as bytes, and as bytes with sorted operands.
+
+## Large sets
+
+Some axioms have very many operands, such as a `DifferentIndividuals` with
+100,000 names. The crate never compares two expressions with `==` or by their
+hash. In `owl-structural-model`, `==` on two sets looks for each operand of one
+set in the other one, so its time grows with the square of the number of
+operands. Here every operand becomes a sequence of bytes in the order of the
+form. Comparing two of them is one pass, and equal bytes mean equal operands.
+
+Do the same in a program that compares an ontology before and after: order both,
+and compare them part by part.

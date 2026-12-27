@@ -1,0 +1,37 @@
+[package]
+name = "owl-canonical-form"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.99.1"
+description = "Canonical order for writing OWL 2 ontologies: bounded memory, stable output, small diffs"
+repository = "https://github.com/legra-ai/owl-canonical-form"
+documentation = "https://docs.rs/owl-canonical-form"
+license = "Apache-2.0"
+readme = "README.md"
+keywords = ["owl", "ontology", "canonical", "formatter", "rdf"]
+categories = ["science", "algorithms"]
+include = ["/src", "/tests", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+iri-rfc3987 = "0.3.22"
+owl-structural-model = "2.3.48"
+rdf-structural-model = "0.7.41"
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+sort-governor = "0.4.23"
+thiserror = "2"
+
+[dev-dependencies]
+owl-functional-codec = "0.0.22"
+proptest = "1"
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+warnings = "deny"
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
