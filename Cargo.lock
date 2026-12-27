@@ -573,7 +573,7 @@ dependencies = [
 [[package]]
 name = "rdf-canonical-form"
 version = "0.0.12"
-source = "git+https://github.com/legra-ai/rdf-canonical-form?branch=feat%2Fblank-node-labels#3f0ce5611a7fa4c09900586c50c6892039be3526"
+source = "git+https://github.com/legra-ai/rdf-canonical-form?branch=feat%2Fblank-node-labels#59b0fbf7fd4fe7c79c6bb63814c25704aa563514"
 dependencies = [
  "blake3",
  "futures-util",

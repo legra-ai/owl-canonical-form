@@ -29,6 +29,10 @@ owl-functional-codec = "0.0.22"
 proptest = "1"
 tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
 
+# The tests sort and hash far more than they compile.
+[profile.dev.package."*"]
+opt-level = 2
+
 [lints.rust]
 warnings = "deny"
 missing_docs = "deny"

@@ -31,7 +31,7 @@ impl Axioms {
         let text = ordered.text().await;
         let again = ordered.into_document().order().await;
         assert_eq!(again.text().await, text);
-        for seed in 0..4 {
+        for seed in 0..8 {
             let random = &mut Random::new(seed);
             let other = self.renamed(random).document().await;
             assert_eq!(other.shuffled(random).order().await.text().await, text);
@@ -99,6 +99,18 @@ impl Generator<'_> {
             ),
         }
     }
+}
+
+/// `n2` is in two sets and `n1` in a set and a value. The others are in one
+/// place each, some of them deeper than others.
+#[tokio::test]
+async fn individuals_at_different_depths_have_one_order() {
+    let axiom = "SubClassOf(Annotation(rdfs:label \"1\") \
+                 ObjectUnionOf(\
+                 ObjectUnionOf(ex:A ObjectOneOf(ex:i _:n2_)) \
+                 ObjectUnionOf(ObjectOneOf(_:n1_ _:n4_) ObjectHasValue(ex:p _:n1_))) \
+                 ObjectUnionOf(ObjectOneOf(_:n2_ _:n3_) ObjectOneOf(_:n5_ _:n6_)))";
+    Axioms(vec![axiom.to_owned()]).check().await;
 }
 
 proptest! {
