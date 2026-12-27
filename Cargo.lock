@@ -572,8 +572,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-canonical-form"
-version = "0.0.12"
-source = "git+https://github.com/legra-ai/rdf-canonical-form?branch=feat%2Fblank-node-labels#59b0fbf7fd4fe7c79c6bb63814c25704aa563514"
+version = "0.0.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95eb88b9910bac9147c5529a5af749a8e6256d770f30077228a5fdfba191fa26"
 dependencies = [
  "blake3",
  "futures-util",

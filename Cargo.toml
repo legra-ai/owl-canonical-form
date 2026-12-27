@@ -17,7 +17,7 @@ blake3 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 iri-rfc3987 = "0.3.22"
 owl-structural-model = "2.3.48"
-rdf-canonical-form = "0.0.12"
+rdf-canonical-form = "0.0.13"
 rdf-structural-model = "0.7.41"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
@@ -41,6 +41,3 @@ unsafe_code = "forbid"
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
-
-[patch.crates-io]
-rdf-canonical-form = { git = "https://github.com/legra-ai/rdf-canonical-form", branch = "feat/blank-node-labels" }
