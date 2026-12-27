@@ -3,7 +3,12 @@
 use {
     crate::{
         Budget, OntologyPart, OrderedOntology, OrderingError, OrderingLimits, PartComments,
-        Repetitions, code::Encoder, place::Place, row::PartRow, session::Sorting,
+        Repetitions,
+        anonymous::{Digest, Waiting},
+        code::Encoder,
+        place::Place,
+        row::{PartKey, PartRow},
+        session::Sorting,
     },
     owl_structural_model::OntologyId,
     sort_governor::SorterHandle,
@@ -12,7 +17,10 @@ use {
 /// Takes the parts of one ontology in any order, repeated ones included, and
 /// returns them as an [`OrderedOntology`].
 pub struct OrderingStage {
-    parts: Sorting,
+    sorter: SorterHandle,
+    parts: Sorting<PartKey, PartRow>,
+    /// The parts with anonymous individuals, if there are any.
+    waiting: Option<Box<Waiting>>,
     limits: OrderingLimits,
     header: Option<OntologyId>,
     repetitions: Repetitions,
@@ -29,7 +37,9 @@ impl OrderingStage {
         limits: OrderingLimits,
     ) -> Result<Self, OrderingError> {
         Ok(Self {
-            parts: Sorting::open(sorter).await?,
+            sorter: sorter.clone(),
+            parts: Sorting::of_parts(sorter).await?,
+            waiting: None,
             limits,
             header: None,
             repetitions: Repetitions::default(),
@@ -41,8 +51,8 @@ impl OrderingStage {
     ///
     /// # Errors
     ///
-    /// [`OrderingError::AnonymousIndividual`], [`OrderingError::SecondHeader`],
-    /// [`OrderingError::Budget`], and the errors of the sort. The stage cannot
+    /// [`OrderingError::SecondHeader`], [`OrderingError::Budget`], and the
+    /// errors of the sort. The stage cannot
     /// go on after an error.
     pub async fn insert(
         &mut self,
@@ -59,7 +69,24 @@ impl OrderingStage {
         if key.as_bytes().len() + comments.text_bytes() > limit {
             return Err(OrderingError::Budget(Budget::PartBytes { limit }));
         }
-        self.parts.push(PartRow::new(key, comments)).await
+        let row = PartRow::new(key, comments);
+        let individuals = encoder.into_individuals();
+        if individuals.is_empty() {
+            self.parts.push_part(row).await
+        } else {
+            Box::pin(self.wait(row, individuals)).await
+        }
+    }
+
+    /// Keep a part until its anonymous individuals have their labels.
+    async fn wait(&mut self, row: PartRow, individuals: Vec<Digest>) -> Result<(), OrderingError> {
+        let waiting = if let Some(waiting) = &mut self.waiting {
+            waiting
+        } else {
+            let waiting = Waiting::open(&self.sorter, self.limits).await?;
+            self.waiting.insert(Box::new(waiting))
+        };
+        waiting.insert(row, individuals).await
     }
 
     fn keep_header(&mut self, id: &OntologyId) -> Result<(), OrderingError> {
@@ -76,12 +103,17 @@ impl OrderingStage {
         }
     }
 
-    /// Find the order of all parts.
+    /// Find the labels of the anonymous individuals, and the order of all
+    /// parts.
     ///
     /// # Errors
     ///
-    /// The errors of the sort.
-    pub async fn finish(self) -> Result<OrderedOntology, OrderingError> {
+    /// [`OrderingError::Budget`] when finding the labels takes too much memory
+    /// or work, and the errors of the sort.
+    pub async fn finish(mut self) -> Result<OrderedOntology, OrderingError> {
+        if let Some(waiting) = self.waiting {
+            Box::pin(waiting.finish(&mut self.parts)).await?;
+        }
         let parts = self.parts.finish().await?;
         Ok(OrderedOntology::new(parts, self.limits, self.repetitions))
     }

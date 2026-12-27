@@ -4,9 +4,10 @@ use {
     crate::support::{Document, Random, ex, sorter},
     owl_canonical_form::{OntologyPart, OrderingLimits, OrderingStage, PartComments},
     owl_structural_model::{
-        Annotation, AnnotationValue, Axiom, AxiomAnnotations, ClassExpression, DataRange, Entity,
-        UnaryDataRange,
+        Annotation, AnnotationValue, Axiom, AxiomAnnotations, BlankNodeId, ClassExpression,
+        DataRange, Entity, Individual, ObjectPropertyExpression, UnaryDataRange,
     },
+    std::fmt::Write as _,
 };
 
 /// Comparing every operand with every other one would take hours.
@@ -31,6 +32,53 @@ async fn a_set_with_very_many_operands_is_sorted_in_time() {
         _ => panic!("a name"),
     });
     assert!(names.is_sorted());
+}
+
+fn individual(label: String) -> Individual {
+    Individual::Anonymous(BlankNodeId::try_new(ex("document"), label).unwrap())
+}
+
+/// Rings of four individuals. Every tenth ring is the same as many others, so
+/// they need numbers. The sorts have less memory than the axioms take.
+#[tokio::test]
+async fn very_many_anonymous_individuals_have_labels() {
+    const COUNT: usize = 100_000;
+    let axioms = |name: &dyn Fn(usize) -> String| {
+        let axioms = (0..COUNT).flat_map(|n| {
+            let ring = n / 4;
+            let next = ring * 4 + (n + 1) % 4;
+            let class = if ring % 10 == 0 { 0 } else { ring };
+            let class = ClassExpression::named(ex(&format!("C{class}")));
+            let next = Axiom::object_property_assertion(
+                ObjectPropertyExpression::named(ex("next")),
+                individual(name(n)),
+                individual(name(next)),
+            );
+            [Axiom::class_assertion(class, individual(name(n))), next]
+        });
+        Document::of(axioms)
+    };
+    let mut texts = Vec::new();
+    let random = &mut Random::new(5);
+    for name in [|n| format!("x{n}"), |n| format!("y{}", COUNT - n)] {
+        let document = axioms(&name).shuffled(random);
+        let mut stage = OrderingStage::open(&sorter(32 << 20), OrderingLimits::default())
+            .await
+            .unwrap();
+        for (part, comments) in document.0 {
+            stage.insert(part, comments).await.unwrap();
+        }
+        let mut ontology = stage.finish().await.unwrap();
+        let (mut groups, mut parts, mut text) = (0, 0, String::new());
+        while let Some(part) = ontology.next_part().await.unwrap() {
+            groups += usize::from(part.starts_group());
+            parts += 1;
+            writeln!(text, "{:?}", part.part()).unwrap();
+        }
+        assert_eq!((groups, parts), (COUNT, 2 * COUNT));
+        texts.push(text);
+    }
+    assert!(texts[0] == texts[1]);
 }
 
 /// In a thread with the stack of the main thread of a Windows program.
@@ -76,6 +124,20 @@ fn the_deepest_class_expressions_fit_on_a_small_stack() {
     order_on_a_small_stack(|| {
         let wrap = |class| ClassExpression::object_union_of(vec![name(), class]).unwrap();
         Axiom::sub_class_of(name(), deepest(name(), wrap))
+    });
+}
+
+#[test]
+fn the_deepest_expressions_with_individuals_fit_on_a_small_stack() {
+    fn is(node: &str) -> ClassExpression {
+        ClassExpression::ObjectHasValue {
+            property: ObjectPropertyExpression::named(ex("p")),
+            individual: individual(node.to_owned()),
+        }
+    }
+    order_on_a_small_stack(|| {
+        let wrap = |class| ClassExpression::object_union_of(vec![is("a"), class]).unwrap();
+        Axiom::class_assertion(deepest(is("b"), wrap), individual("a".to_owned()))
     });
 }
 

@@ -2,7 +2,9 @@
 
 use crate::{
     Budget, Group, OrderedPart, OrderingError, OrderingLimits, PartComments, Repetitions,
-    place::Place, row::PartKey, session::Sorted,
+    place::Place,
+    row::{PartKey, PartRow},
+    session::Sorted,
 };
 
 /// The parts of one ontology, as a stream in document order, each part once.
@@ -10,7 +12,7 @@ use crate::{
 /// One part at a time is in memory. Reading them all removes the files of the
 /// sort; [`Self::close`] does so earlier.
 pub struct OrderedOntology {
-    parts: Sorted,
+    parts: Sorted<PartRow>,
     limits: OrderingLimits,
     group: Option<Group>,
     repetitions: Repetitions,
@@ -18,7 +20,7 @@ pub struct OrderedOntology {
 
 impl OrderedOntology {
     pub(crate) const fn new(
-        parts: Sorted,
+        parts: Sorted<PartRow>,
         limits: OrderingLimits,
         repetitions: Repetitions,
     ) -> Self {
@@ -62,7 +64,7 @@ impl OrderedOntology {
     ) -> Result<PartComments, OrderingError> {
         let limit = self.limits.part_bytes;
         let mut bytes = key.as_bytes().len() + comments.text_bytes();
-        while let Some(copy) = self.parts.next_copy(key).await? {
+        while let Some(copy) = self.parts.next_if(|row| row.key() == key).await? {
             self.repetitions.parts += 1;
             let (_, more) = copy.into_parts();
             bytes += more.text_bytes();

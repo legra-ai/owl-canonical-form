@@ -1,0 +1,130 @@
+//! Small random ontologies, dense in anonymous individuals, under other names.
+
+use {
+    crate::support::{Document, Random},
+    proptest::prelude::{ProptestConfig, any, proptest},
+};
+
+/// Axioms as text, in which an individual such as `_:n3_` can be renamed.
+pub struct Axioms(pub Vec<String>);
+
+impl Axioms {
+    fn renamed(&self, random: &mut Random) -> Self {
+        let mut names: Vec<usize> = (0..10).collect();
+        random.shuffle(&mut names);
+        let rename = |axiom: &String| {
+            let names = names.iter().enumerate();
+            names.fold(axiom.clone(), |axiom, (old, new)| {
+                axiom.replace(&format!("_:n{old}_"), &format!("_:other{new}"))
+            })
+        };
+        Self(self.0.iter().map(rename).collect())
+    }
+
+    async fn document(&self) -> Document {
+        Document::axioms(&self.0.join("\n")).await
+    }
+
+    /// The text of the ontology, whatever the source is like.
+    pub async fn check(&self) -> String {
+        let ordered = self.document().await.order().await;
+        let text = ordered.text().await;
+        let again = ordered.into_document().order().await;
+        assert_eq!(again.text().await, text);
+        for seed in 0..4 {
+            let random = &mut Random::new(seed);
+            let other = self.renamed(random).document().await;
+            assert_eq!(other.shuffled(random).order().await.text().await, text);
+        }
+        text
+    }
+}
+
+struct Generator<'a>(&'a mut Random);
+
+impl Generator<'_> {
+    fn node(&mut self) -> String {
+        match self.0.below(12) {
+            0 => "ex:i".to_owned(),
+            n => format!("_:n{}_", n % 6),
+        }
+    }
+
+    fn nodes(&mut self) -> String {
+        let count = 2 + self.0.below(2);
+        (0..count)
+            .map(|_| self.node())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn class(&mut self, depth: usize) -> String {
+        match self.0.below(if depth == 0 { 3 } else { 5 }) {
+            0 => "ex:A".to_owned(),
+            1 => format!("ObjectHasValue(ex:p {})", self.node()),
+            2 => format!("ObjectOneOf({})", self.nodes()),
+            _ => format!(
+                "ObjectUnionOf({} {})",
+                self.class(depth - 1),
+                self.class(depth - 1)
+            ),
+        }
+    }
+
+    fn axiom(&mut self) -> String {
+        let note = match self.0.below(4) {
+            0 => format!("Annotation(rdfs:label {}) ", self.node()),
+            1 => "Annotation(rdfs:label \"1\") ".to_owned(),
+            _ => String::new(),
+        };
+        match self.0.below(8) {
+            0 => format!("DifferentIndividuals({note}{})", self.nodes()),
+            1 => format!("SameIndividual({note}{})", self.nodes()),
+            2 => format!("ClassAssertion({note}{} {})", self.class(1), self.node()),
+            3 => format!("SubClassOf({note}{} {})", self.class(2), self.class(1)),
+            4 => format!(
+                "ObjectPropertyAssertion({note}ObjectInverseOf(ex:p) {} {})",
+                self.node(),
+                self.node()
+            ),
+            5 => format!(
+                "AnnotationAssertion({note}rdfs:label {} {})",
+                self.node(),
+                self.node()
+            ),
+            _ => format!(
+                "ObjectPropertyAssertion({note}ex:p {} {})",
+                self.node(),
+                self.node()
+            ),
+        }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(400))]
+
+    /// Neither the names nor the order in the source make a difference. When
+    /// the result is ordered again, every comment stays with its individual,
+    /// also if nothing else tells it from another one.
+    #[test]
+    fn labels_depend_on_the_ontology_alone(seed in any::<u64>()) {
+        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        runtime.block_on(async {
+            let random = &mut Random::new(seed);
+            let count = 1 + random.below(9);
+            let axioms: Vec<_> = (0..count).map(|_| Generator(random).axiom()).collect();
+            let axioms = Axioms(axioms);
+            let text = axioms.document().await.order().await.text().await;
+            let other = axioms.renamed(random).document().await;
+            assert_eq!(other.shuffled(random).order().await.text().await, text);
+
+            let lines = axioms.0.iter().enumerate();
+            let lines = lines.map(|(at, axiom)| format!("# comment {at}\n{axiom}"));
+            let ordered = Axioms(lines.collect()).document().await.order().await;
+            let text = ordered.text().await;
+            let again = ordered.into_document().order().await;
+            assert_eq!(again.text().await, text);
+        });
+    }
+}

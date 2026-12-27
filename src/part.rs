@@ -2,7 +2,7 @@
 
 use {
     iri_rfc3987::Iri,
-    owl_structural_model::{Annotation, Axiom, Comment, EventComments, OntologyId},
+    owl_structural_model::{Annotation, Axiom, BlankNodeId, Comment, EventComments, OntologyId},
 };
 
 /// One part of an ontology document.
@@ -75,7 +75,9 @@ pub enum Group {
     Header,
     /// The axioms about the entity with this IRI.
     Entity(Iri<String>),
-    /// The axioms that are not about one named entity.
+    /// The axioms about this anonymous individual.
+    Individual(BlankNodeId),
+    /// The axioms that are not about one entity or individual.
     General,
 }
 

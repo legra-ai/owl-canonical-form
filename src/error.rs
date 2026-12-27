@@ -8,13 +8,6 @@ use {
 /// A failure of the ordering stage.
 #[derive(Debug, thiserror::Error)]
 pub enum OrderingError {
-    /// The ontology has an anonymous individual. Its label means nothing, so
-    /// it must not decide the order.
-    #[error("the anonymous individual _:{} has no place in the order", .individual.label())]
-    AnonymousIndividual {
-        /// The individual, with the label of its document.
-        individual: Box<BlankNodeId>,
-    },
     /// There are two headers that are not the same. A stage takes one
     /// ontology.
     #[error("a second ontology, {second}, comes after {first}")]
@@ -27,6 +20,10 @@ pub enum OrderingError {
     /// A bound on memory was reached.
     #[error("{0}")]
     Budget(Budget),
+    /// The labels of the anonymous individuals were not found for a reason
+    /// that this crate does not expect.
+    #[error("the anonymous individuals have no labels: {0}")]
+    Labels(Box<rdf_canonical_form::OrderingError>),
     /// The sort failed.
     #[error(transparent)]
     Sort(#[from] SorterError),
@@ -47,7 +44,7 @@ impl OrderingError {
 }
 
 /// A bound that was reached.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Budget {
     /// See
     /// [`OrderingLimits::with_part_bytes`](crate::OrderingLimits::with_part_bytes).
@@ -62,4 +59,46 @@ pub enum Budget {
         /// The limit.
         limit: usize,
     },
+    /// See
+    /// [`OrderingLimits::with_connected_bytes`](crate::OrderingLimits::with_connected_bytes).
+    #[error(
+        "the axioms about the individuals connected with _:{} take more than {limit} bytes",
+        .individual.label()
+    )]
+    ConnectedBytes {
+        /// One of the individuals, with the label of its document.
+        individual: Box<BlankNodeId>,
+        /// The limit in bytes.
+        limit: usize,
+    },
+    /// See
+    /// [`OrderingLimits::with_label_work`](crate::OrderingLimits::with_label_work).
+    #[error(
+        "telling the individuals connected with _:{} apart takes more than {limit} bytes of work",
+        .individual.label()
+    )]
+    LabelWork {
+        /// One of the individuals, with the label of its document.
+        individual: Box<BlankNodeId>,
+        /// The limit in bytes.
+        limit: usize,
+    },
+}
+
+impl From<rdf_canonical_form::OrderingError> for OrderingError {
+    fn from(error: rdf_canonical_form::OrderingError) -> Self {
+        use rdf_canonical_form::{Budget as Labels, OrderingError as Error};
+        match error {
+            Error::Sort(error) => Self::Sort(error),
+            Error::Budget(Labels::ComponentBytes { node, limit }) => {
+                let individual = node;
+                Self::Budget(Budget::ConnectedBytes { individual, limit })
+            }
+            Error::Budget(Labels::LabelWork { node, limit }) => {
+                let individual = node;
+                Self::Budget(Budget::LabelWork { individual, limit })
+            }
+            other => Self::Labels(Box::new(other)),
+        }
+    }
 }

@@ -74,9 +74,10 @@ impl Code for AnnotationValue {
                 out.tag(2);
                 literal.encode(out)
             }
-            Self::AnonymousIndividual(individual) => Err(OrderingError::AnonymousIndividual {
-                individual: Box::new(individual.clone()),
-            }),
+            Self::AnonymousIndividual(node) => {
+                out.tag(3);
+                out.anonymous(node)
+            }
         }
     }
 
@@ -84,6 +85,7 @@ impl Code for AnnotationValue {
         match input.tag()? {
             1 => Code::decode(input).map(Self::Iri),
             2 => Code::decode(input).map(Self::Literal),
+            3 => input.anonymous().map(Self::AnonymousIndividual),
             _ => Err(Damaged),
         }
     }
@@ -93,13 +95,15 @@ impl Code for AnnotationSubject {
     fn encode(&self, out: &mut Encoder) -> Result<(), OrderingError> {
         match self {
             Self::Iri(iri) => iri.encode(out),
-            Self::AnonymousIndividual(individual) => Err(OrderingError::AnonymousIndividual {
-                individual: Box::new(individual.clone()),
-            }),
+            Self::AnonymousIndividual(node) => out.anonymous(node),
         }
     }
 
     fn decode(input: &mut Decoder<'_>) -> Result<Self, Damaged> {
-        Code::decode(input).map(Self::Iri)
+        if input.is_next(Encoder::ANONYMOUS) {
+            input.anonymous().map(Self::AnonymousIndividual)
+        } else {
+            Code::decode(input).map(Self::Iri)
+        }
     }
 }

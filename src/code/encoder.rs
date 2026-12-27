@@ -1,8 +1,11 @@
 //! [`Encoder`]: writes the bytes of a key.
 
 use {
-    super::{Damaged, Decoder},
-    crate::{Budget, OrderingError, OrderingLimits, Repetitions},
+    super::{Damaged, Decoder, Names},
+    crate::{
+        Budget, OrderingError, OrderingLimits, Repetitions,
+        anonymous::{Description, Digest},
+    },
     std::ops::Range,
 };
 
@@ -30,6 +33,7 @@ pub(crate) struct Encoder {
     depth: usize,
     limits: OrderingLimits,
     repetitions: Repetitions,
+    pub(super) names: Names,
 }
 
 impl Encoder {
@@ -42,7 +46,12 @@ impl Encoder {
     pub(super) const NUL: [u8; 2] = [0, 0xFF];
     pub(super) const TEXT_END: [u8; 2] = [0, 0];
 
+    /// Writes anonymous individuals as they are in the source.
     pub(crate) const fn new(limits: OrderingLimits) -> Self {
+        Self::with_names(limits, Names::Source(Vec::new()))
+    }
+
+    pub(crate) const fn with_names(limits: OrderingLimits, names: Names) -> Self {
         Self {
             bytes: Vec::new(),
             depth: 0,
@@ -52,6 +61,7 @@ impl Encoder {
                 operands: 0,
                 annotations: 0,
             },
+            names,
         }
     }
 
@@ -67,6 +77,35 @@ impl Encoder {
     /// What was left out of the sets.
     pub(crate) const fn repetitions(&self) -> Repetitions {
         self.repetitions
+    }
+
+    /// The anonymous individuals of the source, once for each place.
+    pub(crate) fn into_individuals(self) -> Vec<Digest> {
+        match self.names {
+            Names::Source(seen) => seen,
+            Names::Labels(_) | Names::Described(_) => Vec::new(),
+        }
+    }
+
+    pub(crate) fn into_description(self) -> Option<Description> {
+        match self.names {
+            Names::Described(description) => Some(description),
+            Names::Source(_) | Names::Labels(_) => None,
+        }
+    }
+
+    /// Whether names that are read from the bytes are not those of the source.
+    pub(crate) const fn renames(&self) -> bool {
+        matches!(self.names, Names::Labels(_))
+    }
+
+    /// Take the bytes back that were written after the first `length`.
+    pub(super) fn split_off(&mut self, length: usize) -> Vec<u8> {
+        self.bytes.split_off(length)
+    }
+
+    pub(super) const fn len(&self) -> usize {
+        self.bytes.len()
     }
 
     pub(crate) fn tag(&mut self, tag: u8) {
@@ -154,6 +193,9 @@ impl Encoder {
 
     /// Write the members in order, each once, and count them.
     fn members<T: Code>(&mut self, items: &[T]) -> Result<usize, OrderingError> {
+        if matches!(self.names, Names::Described(_)) {
+            return self.described_members(items);
+        }
         let start = self.bytes.len();
         // bounded: the operands of one axiom in memory.
         let mut members: Vec<Range<usize>> = Vec::with_capacity(items.len());

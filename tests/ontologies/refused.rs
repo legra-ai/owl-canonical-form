@@ -12,37 +12,6 @@ async fn refusal(document: &Document, limits: OrderingLimits) -> OrderingError {
 }
 
 #[tokio::test]
-async fn an_anonymous_individual_is_refused_wherever_it_is() {
-    let axioms = [
-        "ClassAssertion(ex:A _:x)",
-        "SameIndividual(ex:i _:x)",
-        "ObjectPropertyAssertion(ex:p ex:i _:x)",
-        "DataPropertyAssertion(ex:d _:x \"1\")",
-        "SubClassOf(ex:A ObjectSomeValuesFrom(ex:p ObjectOneOf(ex:i _:x)))",
-        "SubClassOf(ex:A ObjectHasValue(ex:p _:x))",
-        "AnnotationAssertion(rdfs:label _:x \"1\")",
-        "AnnotationAssertion(rdfs:label ex:A _:x)",
-        "Declaration(Annotation(Annotation(rdfs:label _:x) rdfs:label \"1\") Class(ex:A))",
-    ];
-    for axiom in axioms {
-        let document = Document::axioms(axiom).await;
-        let error = refusal(&document, OrderingLimits::default()).await;
-        let message = error.to_string();
-        assert!(
-            matches!(error, OrderingError::AnonymousIndividual { .. }),
-            "{axiom}"
-        );
-        assert_eq!(
-            message,
-            "the anonymous individual _:x has no place in the order"
-        );
-    }
-    let document = Document::read("Ontology(Annotation(rdfs:label _:x))").await;
-    let error = refusal(&document, OrderingLimits::default()).await;
-    assert!(matches!(error, OrderingError::AnonymousIndividual { .. }));
-}
-
-#[tokio::test]
 async fn a_second_ontology_is_refused() {
     let header = |name| {
         let id = OntologyId::named(ex(name));
