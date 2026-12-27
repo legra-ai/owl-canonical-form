@@ -94,6 +94,25 @@ async fn a_large_set_of_equal_individuals_takes_no_time() {
     assert_eq!(labels(&text).len(), 500);
 }
 
+/// Nor are those that one individual refers to, whatever is said about the
+/// assertions.
+#[tokio::test]
+async fn many_equal_values_take_no_time() {
+    let mut axioms = String::new();
+    for value in 0..300 {
+        let _ = writeln!(axioms, "ObjectPropertyAssertion(ex:p _:x _:v{value})");
+        if value % 2 == 0 {
+            let _ = writeln!(
+                axioms,
+                "ObjectPropertyAssertion(ObjectInverseOf(ex:p) _:v{value} _:x)\n\
+                 ObjectPropertyAssertion(Annotation(rdfs:label \"1\") ex:p _:x _:v{value})"
+            );
+        }
+    }
+    let text = Document::axioms(&axioms).await.order().await.text().await;
+    assert_eq!(labels(&text).len(), 301);
+}
+
 /// Fourteen individuals that all refer to each other. Every permutation gives
 /// the same axioms, and the search has to try them.
 #[tokio::test]

@@ -41,3 +41,6 @@ unsafe_code = "forbid"
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+
+[patch.crates-io]
+rdf-canonical-form = { git = "https://github.com/legra-ai/rdf-canonical-form", branch = "feat/statement-notes" }

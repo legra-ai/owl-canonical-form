@@ -78,8 +78,8 @@ impl Waiting {
         mut individuals: Vec<Digest>,
     ) -> Result<(), OrderingError> {
         let (_, read) = Place::read(part.key())?;
-        for quad in Statements::of(&read, part.key(), self.limits)? {
-            self.labels.insert(&quad).await?;
+        for said in Statements::of(&read, part.key(), self.limits)? {
+            self.labels.insert_noted(&said.quad, &said.note).await?;
         }
         let number = self.count;
         self.count += 1;

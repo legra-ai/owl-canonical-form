@@ -21,15 +21,46 @@ use {
 /// An assertion is the statement that it is in RDF. So an individual has the
 /// label that it has there, if assertions are all that is said about it.
 ///
-/// Every part also becomes a [`Description`], in which no individual is a
-/// subject: it can tell two individuals apart that say the same, but changes no
-/// more. Assertions need one too. The same statement can come from one with
-/// annotations, from one with the inverse property, and from a plain one, and
-/// each of them can be there or not.
+/// The same statement can come from a plain assertion, from one with
+/// annotations, and from one with the inverse property. A note says which one it
+/// is.
+///
+/// Any other part becomes a [`Description`], in which no individual is a
+/// subject. So does an assertion if its annotations mention individuals.
+///
+/// Notes and descriptions can tell two individuals apart that say the same, but
+/// change no more.
 pub(crate) struct Statements {
     limits: OrderingLimits,
     // bounded: by the operands of one part.
-    quads: Vec<Quad>,
+    said: Vec<Statement>,
+}
+
+/// A statement, and which form of it the part has.
+pub(crate) struct Statement {
+    pub(crate) quad: Quad,
+    /// Empty for the plain form.
+    pub(crate) note: String,
+}
+
+impl From<Quad> for Statement {
+    fn from(quad: Quad) -> Self {
+        Self {
+            quad,
+            note: String::new(),
+        }
+    }
+}
+
+/// What an assertion says beside its statement.
+enum Form {
+    /// Nothing.
+    Plain,
+    /// Something that a note can say.
+    Noted,
+    /// Something about other individuals too, for which it takes a
+    /// [`Description`].
+    Described,
 }
 
 impl Statements {
@@ -40,18 +71,33 @@ impl Statements {
         part: &OntologyPart,
         key: &PartKey,
         limits: OrderingLimits,
-    ) -> Result<Vec<Quad>, OrderingError> {
+    ) -> Result<Vec<Statement>, OrderingError> {
         let mut this = Self {
             limits,
-            quads: Vec::new(),
+            said: Vec::new(),
         };
-        if let OntologyPart::Axiom(axiom) = part {
-            this.assertion(axiom)?;
+        let assertion = match part {
+            OntologyPart::Axiom(axiom) => this.assertion(axiom)?,
+            _ => None,
+        };
+        if matches!(assertion, Some((_, Form::Plain))) {
+            this.said.extend(assertion.map(|(quad, _)| quad.into()));
+            return Ok(this.said);
         }
         let description = Description::new(Digest::of(key.as_bytes()));
         let (description, form) = this.describe(description, |out| Place::content(part, out))?;
-        this.quads.extend(description.finish(&form));
-        Ok(this.quads)
+        let mut is_all = false;
+        if let Some((quad, kind)) = assertion {
+            let note = Digest::of(&form).to_string();
+            this.said.push(Statement { quad, note });
+            is_all = matches!(kind, Form::Noted);
+        }
+        if !is_all {
+            let description = description.finish(&form);
+            this.said
+                .extend(description.into_iter().map(Statement::from));
+        }
+        Ok(this.said)
     }
 
     fn describe(
@@ -66,8 +112,9 @@ impl Statements {
         Ok((description.ok_or(OrderingError::DamagedRow)?, form))
     }
 
-    /// Add the statement of an assertion.
-    fn assertion(&mut self, axiom: &Axiom) -> Result<(), OrderingError> {
+    /// The statement of an assertion, and how much of the axiom that is.
+    fn assertion(&mut self, axiom: &Axiom) -> Result<Option<(Quad, Form)>, OrderingError> {
+        let mut is_inverse = false;
         let (subject, property, object) = match axiom {
             Axiom::ClassAssertion {
                 class, individual, ..
@@ -88,6 +135,7 @@ impl Statements {
                 }
                 // In RDF this is the assertion of the property itself.
                 ObjectPropertyExpression::InverseOf(property) => {
+                    is_inverse = true;
                     let object = Self::object(source);
                     (Self::subject(target), property.clone(), object)
                 }
@@ -118,15 +166,19 @@ impl Statements {
                 };
                 (subject, property.clone(), value)
             }
-            _ => return Ok(()),
+            _ => return Ok(None),
         };
-        self.say(subject, property, object);
-        Ok(())
-    }
-
-    fn say(&mut self, subject: Subject, property: Iri<String>, object: Term) {
+        let mut annotations = Encoder::new(self.limits);
+        axiom.annotations().encode(&mut annotations)?;
+        let form = if !annotations.into_individuals().is_empty() {
+            Form::Described
+        } else if is_inverse || !axiom.annotations().is_empty() {
+            Form::Noted
+        } else {
+            Form::Plain
+        };
         let triple = Triple::new(subject, property, object);
-        self.quads.push(Quad::new(triple, GraphName::Default));
+        Ok(Some((Quad::new(triple, GraphName::Default), form)))
     }
 
     fn subject(individual: &Individual) -> Subject {
@@ -160,7 +212,7 @@ impl Statements {
         let description = Description::new(Digest::of(&assertion.take()));
         let (description, form) = self.describe(description, |out| class.encode(out))?;
         let (class, quads) = description.finish_class(&form);
-        self.quads.extend(quads);
+        self.said.extend(quads.into_iter().map(Statement::from));
         Ok(class)
     }
 }
