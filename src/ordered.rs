@@ -1,0 +1,93 @@
+//! [`OrderedOntology`]: the parts of an ontology in document order.
+
+use crate::{
+    Budget, Group, OrderedPart, OrderingError, OrderingLimits, PartComments, Repetitions,
+    place::Place, row::PartKey, session::Sorted,
+};
+
+/// The parts of one ontology, as a stream in document order, each part once.
+///
+/// One part at a time is in memory. Reading them all removes the files of the
+/// sort; [`Self::close`] does so earlier.
+pub struct OrderedOntology {
+    parts: Sorted,
+    limits: OrderingLimits,
+    group: Option<Group>,
+    repetitions: Repetitions,
+}
+
+impl OrderedOntology {
+    pub(crate) const fn new(
+        parts: Sorted,
+        limits: OrderingLimits,
+        repetitions: Repetitions,
+    ) -> Self {
+        Self {
+            parts,
+            limits,
+            group: None,
+            repetitions,
+        }
+    }
+
+    /// The next part, or `None` at the end.
+    ///
+    /// # Errors
+    ///
+    /// [`Budget::PartBytes`] when the comments of all copies of one part take
+    /// too much memory, and the errors of the sort.
+    pub async fn next_part(&mut self) -> Result<Option<OrderedPart>, OrderingError> {
+        let Some(row) = self.parts.next().await? else {
+            return Ok(None);
+        };
+        let (key, comments) = row.into_parts();
+        let comments = self.merge_copies(&key, comments).await?;
+        let (group, part) = Place::read(&key)?;
+        let starts_group = self.group.as_ref() != Some(&group);
+        if starts_group {
+            self.group = Some(group.clone());
+        }
+        Ok(Some(OrderedPart {
+            part,
+            comments,
+            group,
+            starts_group,
+        }))
+    }
+
+    async fn merge_copies(
+        &mut self,
+        key: &PartKey,
+        mut comments: PartComments,
+    ) -> Result<PartComments, OrderingError> {
+        let limit = self.limits.part_bytes;
+        let mut bytes = key.as_bytes().len() + comments.text_bytes();
+        while let Some(copy) = self.parts.next_copy(key).await? {
+            self.repetitions.parts += 1;
+            let (_, more) = copy.into_parts();
+            bytes += more.text_bytes();
+            if bytes > limit {
+                return Err(OrderingError::Budget(Budget::PartBytes { limit }));
+            }
+            comments.merge(more);
+        }
+        comments.sort();
+        Ok(comments)
+    }
+
+    /// What came more than once. The parts among them are all counted after the
+    /// last part was read.
+    #[must_use]
+    pub const fn repetitions(&self) -> Repetitions {
+        self.repetitions
+    }
+
+    /// Drop the remaining parts and wait until their files are removed.
+    ///
+    /// # Errors
+    ///
+    /// [`OrderingError::Sort`] when a file cannot be removed.
+    pub async fn close(self) -> Result<(), OrderingError> {
+        self.parts.close().await
+    }
+}
