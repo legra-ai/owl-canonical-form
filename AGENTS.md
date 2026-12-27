@@ -25,6 +25,10 @@ migrations or compatibility paths for hypothetical consumers.
   for each of them.
 - The order depends on the ontology alone, never on the source: tests shuffle
   the axioms, and order the result a second time.
+- The labels of anonymous individuals are in every document that has them.
+  `src/anonymous` decides what is hashed: a change there changes them all. The
+  tests in `tests/ontologies/anonymous.rs` compare them with those of
+  `rdf-canonical-form`.
 - Never compare axioms or expressions with `==` or by a hash, also not in tests.
   On a set with many operands that takes time that grows with the square of
   their number. Compare sorted bytes: the key of a part (`src/code`), or its
@@ -32,7 +36,7 @@ migrations or compatibility paths for hypothetical consumers.
 - The bytes of a key are the order. A new operand or form needs `encode` and
   `decode` in the same sequence, and a place among the others.
 - All library code is async. Nothing that grows with the ontology is held in
-  memory outside the sort; a `// bounded:` comment says why a collection is
+  memory outside the sorts; a `// bounded:` comment says why a collection is
   small.
 - `docs/` is the GraphArch site. Code in it is an excerpt of
   `tests/example.rs`.

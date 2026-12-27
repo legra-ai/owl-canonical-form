@@ -261,3 +261,16 @@ pub async fn check(axioms: &str, expected: &str) {
         assert_eq!(shuffled.order().await.text().await, expected);
     }
 }
+
+/// The labels in a text, in their order there, each once.
+pub fn labels(text: &str) -> Vec<&str> {
+    let mut labels = Vec::new();
+    for piece in text.split("_:").skip(1) {
+        let is_label = |it: char| it.is_ascii_alphanumeric() || it == '-';
+        let end = piece.find(|it| !is_label(it)).unwrap_or(piece.len());
+        if !labels.contains(&&piece[..end]) {
+            labels.push(&piece[..end]);
+        }
+    }
+    labels
+}

@@ -49,6 +49,11 @@ impl PartRow {
         }
     }
 
+    /// The same part under other names.
+    pub(crate) fn with_key(self, key: PartKey) -> Self {
+        Self { key, ..self }
+    }
+
     pub(crate) const fn key(&self) -> &PartKey {
         &self.key
     }

@@ -44,12 +44,11 @@ property chain a repeated member means something, so it stays too.
 
 Each of these is a variant of `OrderingError`.
 
-- **An anonymous individual** (`AnonymousIndividual`), such as `_:x`. Its label
-  can be different in the next version of the document, so it must not decide the
-  order. A later version of this crate will make labels from the content.
 - **A second ontology** (`SecondHeader`). A stage takes one ontology. The same
   header twice is a repetition.
 - **An axiom that is too large or too deep** (`Budget`). See [Memory](memory.md).
+- **Anonymous individuals that take too long to tell apart** (`Budget`). This is
+  rare: it takes a dozen or more that all refer to each other in the same way.
 
 SWRL rules are not OWL axioms, and `owl-structural-model` has no type for them. A
 reader refuses them before they come here.

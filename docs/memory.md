@@ -12,14 +12,27 @@ memory while they fit in its budget, and in files in the folder you gave it when
 they do not. Give it 16 MiB or more; with a much smaller budget it can fail with
 an error instead of sorting more slowly.
 
-Outside that budget, one axiom at a time is in memory, with its comments.
-`OrderingLimits` bounds it. Reaching a bound is an error for which
-`OrderingError::is_budget` is true, not a wrong result.
+Outside that budget, one axiom at a time is in memory, with its comments. While
+the labels of [anonymous individuals](order.md#anonymous-individuals) are found,
+one group of connected ones is in memory, with the axioms about them. Two of them
+are connected if one axiom mentions both. `OrderingLimits` bounds all this.
+Reaching a bound is an error for which `OrderingError::is_budget` is true, not a
+wrong result.
 
 | Bound | Default |
 | --- | --- |
 | Bytes of one axiom, with full IRIs and with the comments of all its copies | 64 MiB |
 | Nesting depth of expressions and of annotations | 256, which is also the most |
+| Bytes of one group of connected anonymous individuals | 64 MiB |
+| Bytes hashed to find the labels of one group | 512 MiB |
+
+The last bound is on work. If a dozen individuals all refer to each other in the
+same way, the search has to try their permutations, and could take longer than
+anyone can wait. Then the crate gives an error, and never a label that depends on
+the source.
+
+Axioms without anonymous individuals go to one sort. The others wait in a few
+more sorts until the labels are known.
 
 While an axiom goes in or comes out, it is in memory about three times: as you
 gave it, as bytes, and as bytes with sorted operands.

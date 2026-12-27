@@ -50,6 +50,10 @@ impl<'a> Decoder<'a> {
         Ok(*tag)
     }
 
+    pub(super) fn is_next(&self, tag: u8) -> bool {
+        self.0.first() == Some(&tag)
+    }
+
     pub(super) fn number(&mut self) -> Result<u64, Damaged> {
         let (number, rest) = self.0.split_first_chunk().ok_or(Damaged)?;
         self.0 = rest;

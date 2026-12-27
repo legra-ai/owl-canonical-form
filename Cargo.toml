@@ -13,9 +13,11 @@ categories = ["science", "algorithms"]
 include = ["/src", "/tests", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
 
 [dependencies]
+blake3 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 iri-rfc3987 = "0.3.22"
 owl-structural-model = "2.3.48"
+rdf-canonical-form = "0.0.17"
 rdf-structural-model = "0.7.41"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
@@ -26,6 +28,10 @@ thiserror = "2"
 owl-functional-codec = "0.0.22"
 proptest = "1"
 tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
+
+# The tests sort and hash far more than they compile.
+[profile.dev.package."*"]
+opt-level = 2
 
 [lints.rust]
 warnings = "deny"

@@ -41,8 +41,8 @@ The crate reads and writes no syntax. It works with the types of
 order is the same for the functional syntax, OWL/XML, OWL/JSON and the
 Manchester syntax. Ontologies larger than memory are sorted on disk.
 
-An ontology with anonymous individuals is refused for now, with an error that
-names one of them.
+Anonymous individuals such as `_:x` get a new label, made from what the ontology
+says about them. So the result does not depend on the labels in the source.
 
 ## Guides
 

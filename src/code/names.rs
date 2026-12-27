@@ -4,7 +4,7 @@ use {
     super::{Code, Damaged, Decoder, Encoder},
     crate::OrderingError,
     iri_rfc3987::Iri,
-    owl_structural_model::{Entity, EntityKind, Individual, OntologyId, OwlLiteral},
+    owl_structural_model::{Entity, EntityKind, OntologyId, OwlLiteral},
     rdf_structural_model::{BaseDirection, LanguageTag, LiteralFacets},
 };
 
@@ -61,21 +61,6 @@ impl Code for Entity {
             _ => return Err(Damaged),
         };
         Ok(Self::new(kind, Code::decode(input)?))
-    }
-}
-
-impl Code for Individual {
-    fn encode(&self, out: &mut Encoder) -> Result<(), OrderingError> {
-        match self {
-            Self::Named(iri) => iri.encode(out),
-            Self::Anonymous(individual) => Err(OrderingError::AnonymousIndividual {
-                individual: Box::new(individual.clone()),
-            }),
-        }
-    }
-
-    fn decode(input: &mut Decoder<'_>) -> Result<Self, Damaged> {
-        Code::decode(input).map(Self::Named)
     }
 }
 

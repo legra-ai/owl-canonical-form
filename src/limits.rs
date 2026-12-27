@@ -2,12 +2,15 @@
 
 use std::num::NonZeroUsize;
 
-/// The bounds of one part of an ontology. The sort has a budget of its own,
+/// The bounds of one part of an ontology, and of the anonymous individuals that
+/// are connected with each other. The sort has a budget of its own,
 /// in the sort governor, and goes on in files when that is full.
 #[derive(Debug, Clone, Copy)]
 pub struct OrderingLimits {
     pub(crate) part_bytes: usize,
     pub(crate) depth: usize,
+    connected_bytes: NonZeroUsize,
+    label_work: NonZeroUsize,
 }
 
 impl OrderingLimits {
@@ -33,6 +36,29 @@ impl OrderingLimits {
         };
         self
     }
+
+    /// The bytes that the axioms about one group of connected anonymous
+    /// individuals may take while their labels are found. Two of them are
+    /// connected if one axiom mentions both.
+    #[must_use]
+    pub const fn with_connected_bytes(mut self, bytes: NonZeroUsize) -> Self {
+        self.connected_bytes = bytes;
+        self
+    }
+
+    /// The bytes that may be hashed to find the labels of one such group. This
+    /// bounds the time: some groups would take longer than anyone can wait.
+    #[must_use]
+    pub const fn with_label_work(mut self, bytes: NonZeroUsize) -> Self {
+        self.label_work = bytes;
+        self
+    }
+
+    pub(crate) fn of_labels(self) -> rdf_canonical_form::OrderingLimits {
+        rdf_canonical_form::OrderingLimits::default()
+            .with_component_bytes(self.connected_bytes)
+            .with_label_work(self.label_work)
+    }
 }
 
 impl Default for OrderingLimits {
@@ -40,6 +66,8 @@ impl Default for OrderingLimits {
         Self {
             part_bytes: 64 * 1024 * 1024,
             depth: Self::MAX_DEPTH,
+            connected_bytes: const { NonZeroUsize::new(64 * 1024 * 1024).unwrap() },
+            label_work: const { NonZeroUsize::new(512 * 1024 * 1024).unwrap() },
         }
     }
 }

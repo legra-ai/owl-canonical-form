@@ -13,6 +13,7 @@ mod classes;
 mod data_ranges;
 mod decoder;
 mod encoder;
+mod individuals;
 mod names;
 mod properties;
 mod sequences;
@@ -20,4 +21,5 @@ mod sequences;
 pub(crate) use {
     decoder::{Damaged, Decoder},
     encoder::{Code, Encoder},
+    individuals::{Labels, Names},
 };
