@@ -39,7 +39,8 @@ pub(crate) struct Statements {
 /// A statement, and which form of it the part has.
 pub(crate) struct Statement {
     pub(crate) quad: Quad,
-    /// Empty for the plain form.
+    /// Empty for the plain form. It must not depend on the names in the source,
+    /// so an individual in an annotation counts as one, whichever it is.
     pub(crate) note: String,
 }
 

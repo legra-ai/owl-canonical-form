@@ -132,6 +132,37 @@ async fn a_plain_assertion_counts_beside_another_form_of_it() {
     }
 }
 
+/// The names in an annotation are those of the source, so they must not decide
+/// between the two assertions. What `_:n3_` and `_:n4_` say does.
+#[tokio::test]
+async fn names_in_an_annotation_make_no_difference() {
+    for annotation in [
+        "Annotation(rdfs:seeAlso VALUE)",
+        "Annotation(Annotation(rdfs:seeAlso VALUE) rdfs:comment \"why\")",
+        "Annotation(rdfs:comment \"why\") Annotation(rdfs:seeAlso VALUE)",
+    ] {
+        for assertion in [
+            "ObjectPropertyAssertion(NOTE ex:p ONE ex:i)",
+            "ObjectPropertyAssertion(NOTE ObjectInverseOf(ex:p) ex:i ONE)",
+            "AnnotationAssertion(NOTE rdfs:label ONE \"one\")",
+            "ClassAssertion(NOTE ObjectOneOf(ex:i ex:j) ONE)",
+        ] {
+            let assertion = |one: &str, value: &str| {
+                let note = annotation.replace("VALUE", value);
+                assertion.replace("NOTE", &note).replace("ONE", one)
+            };
+            let axioms = [
+                assertion("_:n1_", "_:n3_"),
+                assertion("_:n2_", "_:n4_"),
+                "ClassAssertion(ex:A _:n3_)".to_owned(),
+                "ClassAssertion(ex:B _:n4_)".to_owned(),
+            ];
+            let text = Axioms(axioms.to_vec()).check().await;
+            assert!(text.contains("-2"), "both have one label:\n{text}");
+        }
+    }
+}
+
 /// Swapping both pairs of individuals changes nothing but the comments, so
 /// these have to stay with their individuals when the result is ordered again.
 #[tokio::test]
