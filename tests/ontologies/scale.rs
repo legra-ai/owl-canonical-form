@@ -78,7 +78,9 @@ async fn very_many_anonymous_individuals_have_labels() {
         assert_eq!((groups, parts), (COUNT, 2 * COUNT));
         texts.push(text);
     }
-    assert!(texts[0] == texts[1]);
+    // Not `assert_eq!`, which would print both.
+    let is_equal = texts[0] == texts[1];
+    assert!(is_equal);
 }
 
 /// In a thread with the stack of the main thread of a Windows program.

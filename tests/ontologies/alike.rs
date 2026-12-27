@@ -3,6 +3,7 @@
 use {
     crate::support::{Document, labels, size, sorter},
     owl_canonical_form::{Budget, OrderingError, OrderingLimits},
+    std::fmt::Write as _,
 };
 
 /// Two chains that are the same for many steps. Whatever says that the ends
@@ -13,16 +14,15 @@ fn chains(length: usize, ends: [&str; 2]) -> String {
         for step in 1..length {
             let (from, to) = (step - 1, step);
             // Both ways, so that every individual is in a cycle.
-            axioms.push_str(&format!(
-                "ObjectPropertyAssertion(ex:p _:{chain}{from} _:{chain}{to})\n\
-                 ObjectPropertyAssertion(ex:p _:{chain}{to} _:{chain}{from})\n"
-            ));
+            for (from, to) in [(from, to), (to, from)] {
+                let _ = writeln!(
+                    axioms,
+                    "ObjectPropertyAssertion(ex:p _:{chain}{from} _:{chain}{to})"
+                );
+            }
         }
-        axioms.push_str(&format!(
-            "{}\n",
-            end.replace("END", &format!("_:{chain}{}", length - 1))
-        ));
-        axioms.push_str(&format!("ObjectPropertyAssertion(ex:q _:hub _:{chain}0)\n"));
+        axioms += &end.replace("END", &format!("_:{chain}{}", length - 1));
+        let _ = writeln!(axioms, "\nObjectPropertyAssertion(ex:q _:hub _:{chain}0)");
     }
     axioms
 }
@@ -101,9 +101,7 @@ async fn a_symmetric_group_that_is_too_large_is_an_error() {
     let mut axioms = String::new();
     for (one, other) in (0..14).flat_map(|one| (0..14).map(move |other| (one, other))) {
         if one != other {
-            axioms.push_str(&format!(
-                "ObjectPropertyAssertion(ex:p _:i{one} _:i{other})\n"
-            ));
+            let _ = writeln!(axioms, "ObjectPropertyAssertion(ex:p _:i{one} _:i{other})");
         }
     }
     let document = Document::axioms(&axioms).await;

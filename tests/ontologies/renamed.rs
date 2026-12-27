@@ -113,6 +113,25 @@ async fn individuals_at_different_depths_have_one_order() {
     Axioms(vec![axiom.to_owned()]).check().await;
 }
 
+/// The two groups say the same in RDF. They differ only in whether the plain
+/// assertion is there, beside one with the inverse property or an annotation.
+#[tokio::test]
+async fn a_plain_assertion_counts_beside_another_form_of_it() {
+    let forms = [
+        "ObjectPropertyAssertion(ObjectInverseOf(ex:p) TARGET SOURCE)",
+        "ObjectPropertyAssertion(Annotation(rdfs:label \"1\") ex:p SOURCE TARGET)",
+    ];
+    for form in forms {
+        let form = |source, target| form.replace("SOURCE", source).replace("TARGET", target);
+        let axioms = [
+            form("_:n0_", "_:n1_"),
+            form("_:n2_", "_:n3_"),
+            "ObjectPropertyAssertion(ex:p _:n2_ _:n3_)".to_owned(),
+        ];
+        Axioms(axioms.to_vec()).check().await;
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(400))]
 
