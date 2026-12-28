@@ -4,6 +4,7 @@ mod alike;
 mod anonymous;
 mod copies;
 mod everything;
+mod iris;
 mod order;
 mod random;
 mod refused;

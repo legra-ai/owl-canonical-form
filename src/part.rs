@@ -1,7 +1,12 @@
 //! The parts of an ontology, as they go in and as they come out.
 
 use {
-    crate::{OrderingError, OrderingLimits, code::Encoder, place::Place},
+    crate::{
+        IriRole, OrderingError, OrderingLimits,
+        code::Encoder,
+        iris::{Iris, Walk},
+        place::Place,
+    },
     iri_rfc3987::Iri,
     owl_structural_model::{Annotation, Axiom, BlankNodeId, Comment, EventComments, OntologyId},
 };
@@ -34,6 +39,22 @@ impl OntologyPart {
     pub fn content(&self, limits: OrderingLimits) -> Result<Vec<u8>, OrderingError> {
         let mut encoder = Encoder::new(limits);
         Ok(Place::unplaced(self, &mut encoder)?.into_bytes())
+    }
+
+    /// Show every IRI of the part to `see`, as often as it is there, with what
+    /// it is for. Anonymous individuals have none. A writer can choose its
+    /// prefixes with this.
+    ///
+    /// # Errors
+    ///
+    /// [`OrderingError::Budget`] when the part nests too deep. By then, `see`
+    /// has got some of the IRIs.
+    pub fn iris<'a>(
+        &'a self,
+        limits: OrderingLimits,
+        mut see: impl FnMut(IriRole, &'a Iri<String>),
+    ) -> Result<(), OrderingError> {
+        self.visit(&mut Walk::new(limits, &mut see))
     }
 }
 

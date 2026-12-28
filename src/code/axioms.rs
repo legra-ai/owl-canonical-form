@@ -2,7 +2,10 @@
 
 use {
     super::{Code, Damaged, Decoder, Encoder},
-    crate::OrderingError,
+    crate::{
+        OrderingError,
+        iris::{Iris, Walk},
+    },
     owl_structural_model::Axiom,
 };
 
@@ -45,6 +48,23 @@ macro_rules! axiom_code {
                         annotations: Code::decode(input)?,
                     }),)*
                     _ => Err(Damaged),
+                }
+            }
+        }
+
+        impl Iris for Axiom {
+            fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
+                match self {
+                    Self::AnnotationAssertion { property, subject, value, annotations } => {
+                        subject.visit(walk)?;
+                        property.visit(walk)?;
+                        value.visit(walk)?;
+                        annotations.visit(walk)
+                    }
+                    $(Self::$kind { $($operand,)* annotations } => {
+                        $($operand.visit(walk)?;)*
+                        annotations.visit(walk)
+                    })*
                 }
             }
         }
