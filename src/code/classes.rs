@@ -2,7 +2,10 @@
 
 use {
     super::{Code, Damaged, Decoder, Encoder},
-    crate::OrderingError,
+    crate::{
+        OrderingError,
+        iris::{Iris, Walk},
+    },
     owl_structural_model::{Cardinality, ClassExpression},
 };
 
@@ -33,6 +36,18 @@ macro_rules! class_code {
                     })),)*
                     _ => Err(Damaged),
                 }
+            }
+        }
+
+        impl Iris for ClassExpression {
+            fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
+                walk.nested(|walk| match self {
+                    $(Self::$form(operands) => operands.visit(walk),)*
+                    $(Self::$restriction { $($operand),* } => {
+                        $($operand.visit(walk)?;)*
+                        Ok(())
+                    })*
+                })
             }
         }
     };

@@ -3,6 +3,7 @@
 mod anonymous;
 mod code;
 mod error;
+mod iris;
 mod limits;
 mod ordered;
 mod part;
@@ -14,6 +15,7 @@ mod stage;
 
 pub use {
     error::{Budget, OrderingError},
+    iris::IriRole,
     limits::OrderingLimits,
     ordered::OrderedOntology,
     part::{Group, OntologyPart, OrderedPart, PartComments},

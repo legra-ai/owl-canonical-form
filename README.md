@@ -34,6 +34,9 @@ DisjointClasses(ex:Cup ex:Jug ex:Teapot)
 - `OrderedOntology` returns them as a stream in canonical order. Each of them
   comes once, and says whether a new group starts with it.
 
+`OntologyPart::iris` shows the IRIs of a part, so that a writer knows which
+prefixes the document needs.
+
 Comments go along. Each belongs to an axiom, and comes back with it.
 
 The crate reads and writes no syntax. It works with the types of
