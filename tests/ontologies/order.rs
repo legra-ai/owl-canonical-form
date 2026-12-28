@@ -39,9 +39,9 @@ async fn the_header_comes_first() {
     let ordered = document.order().await;
     assert_eq!(
         ordered.text().await,
-        r#"Ontology(ex:tea ex:tea-2
-Import(ex:cups)
-Import(ex:pots)
+        r#"Ontology(<http://example.org/tea> <http://example.org/tea-2>
+Import(<http://example.org/cups>)
+Import(<http://example.org/pots>)
 Annotation(rdfs:label "l")
 Annotation(rdfs:comment "c")
 Annotation(skos:note "n")
