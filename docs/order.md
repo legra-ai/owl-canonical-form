@@ -7,8 +7,8 @@ permalink: /order/
 # The order
 
 ```text
-Ontology(ex:tea ex:tea-2
-Import(ex:pots)
+Ontology(<http://example.org/tea> <http://example.org/tea-2>
+Import(<http://example.org/pots>)
 Annotation(rdfs:label "Tea")
 
 Declaration(Class(ex:Teapot))

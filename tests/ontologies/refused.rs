@@ -18,7 +18,10 @@ async fn a_second_ontology_is_refused() {
         (OntologyPart::Header(id), PartComments::default())
     };
     let twice = Document(vec![header("a"), header("a")]);
-    assert_eq!(twice.order().await.text().await, "Ontology(ex:a\n");
+    assert_eq!(
+        twice.order().await.text().await,
+        "Ontology(<http://example.org/a>\n"
+    );
     let two = Document(vec![header("a"), header("b")]);
     let error = refusal(&two, OrderingLimits::default()).await;
     assert_eq!(
