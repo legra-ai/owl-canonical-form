@@ -7,6 +7,12 @@ use {crate::row::SourcePlace, owl_structural_model::DocumentPosition};
 pub struct Repetitions {
     /// Axioms, imports and annotations of the ontology.
     pub parts: Repeated,
+    /// Those `parts` that are about two names, such as
+    /// `DisjointClasses(ex:Cup ex:Jug)`. In a syntax with frames, many programs
+    /// write such an axiom in the frames of both.
+    pub pairs: Repeated,
+    /// Those `parts` that are not among the `pairs`.
+    pub others: Repeated,
     /// Operands of a set within one axiom, such as the second `ex:Cup` in
     /// `DisjointClasses(ex:Cup ex:Cup ex:Jug)`. A program that compares the
     /// operands pair by pair reads that as "no cup is a cup".
@@ -16,6 +22,16 @@ pub struct Repetitions {
 }
 
 impl Repetitions {
+    pub(crate) fn add_part(&mut self, is_pair: bool, place: Option<SourcePlace>) {
+        self.parts.add(1, place);
+        let kind = if is_pair {
+            &mut self.pairs
+        } else {
+            &mut self.others
+        };
+        kind.add(1, place);
+    }
+
     pub(crate) fn add(&mut self, left_out: LeftOut, place: Option<SourcePlace>) {
         self.operands.add(left_out.operands, place);
         self.annotations.add(left_out.annotations, place);

@@ -272,3 +272,28 @@ InverseObjectProperties(ex:A ex:B)
     )
     .await;
 }
+
+/// Only an axiom about two different names, or individuals, is a pair.
+#[tokio::test]
+async fn repeated_pairs_are_counted_apart() {
+    for (axiom, is_pair) in [
+        ("DisjointClasses(ex:A ex:B)", true),
+        ("InverseObjectProperties(ex:p ex:q)", true),
+        ("EquivalentDataProperties(ex:d ex:e)", true),
+        ("SameIndividual(ex:a _:x)", true),
+        ("DifferentIndividuals(_:x _:y)", true),
+        ("DisjointClasses(ex:A ex:A)", false),
+        ("SameIndividual(_:x _:x)", false),
+        ("DisjointClasses(ex:A ex:B ex:C)", false),
+        ("EquivalentClasses(ex:A ObjectHasSelf(ex:p))", false),
+        ("InverseObjectProperties(ex:p ObjectInverseOf(ex:q))", false),
+        ("SubClassOf(ex:A ex:B)", false),
+        ("Declaration(Class(ex:A))", false),
+    ] {
+        let document = Document::axioms(&format!("{axiom} {axiom} {axiom}")).await;
+        let repetitions = document.order().await.repetitions;
+        let counts = [repetitions.parts, repetitions.pairs, repetitions.others];
+        let expected = if is_pair { [2, 2, 0] } else { [2, 0, 2] };
+        assert_eq!(counts.map(|it| it.count()), expected, "{axiom}");
+    }
+}

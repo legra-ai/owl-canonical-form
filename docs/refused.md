@@ -37,6 +37,12 @@ therefore counts three things apart:
 Each has a `count`, and the position of the `first` one if you gave the parts
 with `OrderingStage::insert_at`. A program can then point to the line.
 
+In a syntax with frames, such as the Manchester syntax, many programs write
+`DisjointClasses(ex:Cup ex:Jug)` in the frame of the cup and in that of the jug.
+That is a habit, not a mistake. So the `parts` are also counted in two groups:
+`pairs` are axioms about two names, and `others` are the rest. A program that
+reads such a syntax can report only the `others`.
+
 The syntax needs two operands in `DisjointClasses(ex:Cup ex:Cup)`, so there the
 name is written twice and is not counted.
 
