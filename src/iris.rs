@@ -4,10 +4,10 @@ use {
     crate::{Budget, OntologyPart, OrderingError, OrderingLimits},
     iri_rfc3987::Iri,
     owl_structural_model::{
-        Annotation, AnnotationSubject, AnnotationValue, AxiomAnnotations, Cardinality, DataRange,
-        Entity, FacetRestriction, Individual, KeyProperties, ObjectPropertyExpression, OntologyId,
-        OperandList, OperandSet, OwlLiteral, SubObjectPropertyExpression, UnaryDataRange,
-        UnorderedPair,
+        Annotation, AnnotationSubject, AnnotationValue, AxiomAnnotations, BuiltInEntity,
+        Cardinality, ClassExpression, DataRange, Entity, FacetRestriction, Individual,
+        KeyProperties, ObjectPropertyExpression, OntologyId, OperandList, OperandSet, OwlLiteral,
+        SubObjectPropertyExpression, UnaryDataRange, UnorderedPair, VocabularyTerm,
     },
     rdf_structural_model::LiteralFacets,
 };
@@ -30,6 +30,11 @@ pub enum IriRole {
     /// The name of a facet. Some syntaxes always write it in full, or have a
     /// word or sign for it.
     Facet,
+    /// The `owl:Thing` or `rdfs:Literal` at the end of a cardinality, as in
+    /// `ObjectMinCardinality(1 ex:p owl:Thing)`. It says the same as no last
+    /// operand, so a syntax can leave it out. The ontology does not tell
+    /// whether its document had one.
+    ImpliedOperand,
     /// What an annotation assertion is about. That can be anything with an
     /// IRI, but most often it is a term.
     Subject,
@@ -70,6 +75,13 @@ impl<'s, 'a> Walk<'s, 'a> {
         let visited = visit(self);
         self.depth -= 1;
         visited
+    }
+
+    /// The operand at the end of a cardinality, if it stands for everything.
+    pub(crate) fn implied(&mut self, operand: &'a impl LastOperand) {
+        if let Some(iri) = operand.implied() {
+            (self.see)(IriRole::ImpliedOperand, iri);
+        }
     }
 }
 
@@ -178,6 +190,30 @@ impl Iris for KeyProperties {
     fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
         self.object_properties().visit(walk)?;
         self.data_properties().visit(walk)
+    }
+}
+
+/// What can end a cardinality.
+pub(crate) trait LastOperand {
+    /// Its IRI, if it stands for everything, as a missing operand does.
+    fn implied(&self) -> Option<&Iri<String>>;
+}
+
+impl LastOperand for ClassExpression {
+    fn implied(&self) -> Option<&Iri<String>> {
+        match self {
+            Self::Named(iri) if BuiltInEntity::Thing.names(iri) => Some(iri),
+            _ => None,
+        }
+    }
+}
+
+impl LastOperand for DataRange {
+    fn implied(&self) -> Option<&Iri<String>> {
+        match self {
+            Self::Datatype(iri) if BuiltInEntity::Literal.names(iri) => Some(iri),
+            _ => None,
+        }
     }
 }
 

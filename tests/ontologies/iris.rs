@@ -88,6 +88,74 @@ ClassAssertion(ObjectOneOf(ex:a _:x) _:y)
     }
 }
 
+/// "If CE is missing, it is taken to be owl:Thing" (OWL 2, 8.3), and "If DR is
+/// not present, it is taken to be rdfs:Literal" (8.5). Everywhere else, the two
+/// are ordinary names.
+#[tokio::test]
+async fn an_operand_that_can_be_missing_has_its_own_role() {
+    const THING: &str = "<http://www.w3.org/2002/07/owl#Thing>";
+    const LITERAL: &str = "<http://www.w3.org/2000/01/rdf-schema#Literal>";
+    let mut cases = vec![
+        (
+            format!("ObjectSomeValuesFrom(ex:p {THING})"),
+            vec!["p", THING],
+        ),
+        (
+            format!("DataAllValuesFrom(ex:p {LITERAL})"),
+            vec!["p", LITERAL],
+        ),
+        (format!("ObjectComplementOf({THING})"), vec![THING]),
+        (THING.to_owned(), vec![THING]),
+    ];
+    for bound in ["Min", "Max", "Exact"] {
+        let object = |last: &str| format!("Object{bound}Cardinality(1 ex:p {last})");
+        let data = |last: &str| format!("Data{bound}Cardinality(1 ex:p {last})");
+        cases.extend([
+            (object(""), vec!["p", "implied Thing"]),
+            (object(THING), vec!["p", "implied Thing"]),
+            (object("ex:B"), vec!["p", "B"]),
+            (object(LITERAL), vec!["p", LITERAL]),
+            (data(""), vec!["p", "implied Literal"]),
+            (data(LITERAL), vec!["p", "implied Literal"]),
+            (data("ex:D"), vec!["p", "D"]),
+            (data(THING), vec!["p", THING]),
+            // Only the end of the inner one can be missing.
+            (object(&object(THING)), vec!["p", "p", "implied Thing"]),
+            (
+                object(&format!("ObjectComplementOf({THING})")),
+                vec!["p", THING],
+            ),
+            (
+                data(&format!("DataComplementOf({LITERAL})")),
+                vec!["p", LITERAL],
+            ),
+            (
+                format!(
+                    "ObjectSomeValuesFrom(ex:q ObjectUnionOf({THING} {}))",
+                    data("")
+                ),
+                vec!["q", THING, "p", "implied Literal"],
+            ),
+        ]);
+    }
+    for (expression, expected) in cases {
+        let axiom = format!("SubClassOf(ex:A {expression})");
+        let document = Document::axioms(&axiom).await;
+        let full = |it: &str| iri(it.trim_matches(['<', '>']));
+        let expected: Vec<_> = ["A"]
+            .into_iter()
+            .chain(expected)
+            .map(|it| match it {
+                "implied Thing" => (IriRole::ImpliedOperand, full(THING)),
+                "implied Literal" => (IriRole::ImpliedOperand, full(LITERAL)),
+                THING | LITERAL => (IriRole::Term, full(it)),
+                name => (IriRole::Term, ex(name)),
+            })
+            .collect();
+        assert_eq!(iris(&document.0[0].0), expected, "{axiom}");
+    }
+}
+
 #[tokio::test]
 async fn what_nests_too_deep_is_refused() {
     let document = Document::axioms(
