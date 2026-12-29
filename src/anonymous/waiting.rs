@@ -7,7 +7,8 @@ use {
         OrderingError, OrderingLimits,
         code::{Encoder, Labels, Names},
         place::Place,
-        row::{PartKey, PartRow},
+        placing::Placing,
+        row::PartRow,
         session::{Sorted, Sorting},
     },
     rdf_canonical_form::{BlankNodeLabels, LabelledBlankNodes},
@@ -98,11 +99,8 @@ impl Waiting {
         self.parts.push(number, row, bytes).await
     }
 
-    /// Find the labels, and put every part in its place in `sorted`.
-    pub(crate) async fn finish(
-        self,
-        sorted: &mut Sorting<PartKey, PartRow>,
-    ) -> Result<(), OrderingError> {
+    /// Find the labels, and give every part its place in `placing`.
+    pub(crate) async fn finish(self, placing: &mut Placing) -> Result<(), OrderingError> {
         let labels = Box::pin(self.labels.finish()).await?;
         let labels = Self::by_individual(&self.sorter, labels).await?;
         let mentions = self.mentions.finish().await?;
@@ -115,8 +113,8 @@ impl Waiting {
             }
             let (_, read) = Place::read(part.key())?;
             let mut encoder = Encoder::with_names(self.limits, Names::Labels(labels));
-            let key = Place::key(&read, &mut encoder)?;
-            sorted.push_part(part.with_key(key)).await?;
+            let (key, claim) = placing.place().claimed(&read, &mut encoder)?;
+            placing.push(part.with_key(key), claim).await?;
         }
         Ok(())
     }

@@ -1,7 +1,11 @@
 //! [`Digest`]: stands for something longer.
 
 use {
-    owl_structural_model::BlankNodeId,
+    crate::{
+        OrderingError, OrderingLimits,
+        code::{Code, Encoder},
+    },
+    owl_structural_model::{BlankNodeId, Entity},
     serde::{Deserialize, Serialize},
     std::fmt,
 };
@@ -13,6 +17,16 @@ pub(crate) struct Digest(#[serde(with = "serde_bytes")] [u8; 32]);
 impl Digest {
     pub(crate) fn of(bytes: &[u8]) -> Self {
         Self(*blake3::hash(bytes).as_bytes())
+    }
+
+    /// Stands for an entity: its kind and its IRI.
+    pub(crate) fn of_entity(
+        entity: &Entity,
+        limits: OrderingLimits,
+    ) -> Result<Self, OrderingError> {
+        let mut encoder = Encoder::new(limits);
+        entity.encode(&mut encoder)?;
+        Ok(Self::of(&encoder.take()))
     }
 
     /// Stands for an anonymous individual of the source.

@@ -34,6 +34,11 @@ the source.
 Axioms without anonymous individuals go to one sort. The others wait in a few
 more sorts until the labels are known.
 
+With [`with_pairs_by_declaration`](order.md#for-a-syntax-with-frames), the axioms
+with two operands wait in a sort as well, until all declarations are there. Their
+names and the declared entities are in two more, as hashes of 32 bytes. So
+nothing in memory grows with the number of declarations.
+
 While an axiom goes in or comes out, it is in memory about three times: as you
 gave it, as bytes, and as bytes with sorted operands.
 

@@ -2,13 +2,13 @@
 
 use {
     crate::{
-        Budget, OntologyPart, OrderedOntology, OrderingError, OrderingLimits, PartComments,
-        Repetitions,
+        Budget, OntologyPart, OrderedOntology, OrderingError, OrderingLimits, OrderingRules,
+        PartComments, Repetitions,
         anonymous::{Digest, Waiting},
         code::Encoder,
         place::Place,
-        row::{PartKey, PartRow, SourcePlace},
-        session::Sorting,
+        placing::Placing,
+        row::{PartRow, SourcePlace},
     },
     owl_structural_model::{DocumentPosition, OntologyId},
     sort_governor::SorterHandle,
@@ -18,7 +18,7 @@ use {
 /// returns them as an [`OrderedOntology`].
 pub struct OrderingStage {
     sorter: SorterHandle,
-    parts: Sorting<PartKey, PartRow>,
+    placing: Placing,
     /// The parts with anonymous individuals, if there are any.
     waiting: Option<Box<Waiting>>,
     limits: OrderingLimits,
@@ -36,9 +36,22 @@ impl OrderingStage {
         sorter: &SorterHandle,
         limits: OrderingLimits,
     ) -> Result<Self, OrderingError> {
+        Self::open_with(sorter, limits, OrderingRules::new()).await
+    }
+
+    /// As [`Self::open`], with another order than the usual one.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::open`].
+    pub async fn open_with(
+        sorter: &SorterHandle,
+        limits: OrderingLimits,
+        rules: OrderingRules,
+    ) -> Result<Self, OrderingError> {
         Ok(Self {
             sorter: sorter.clone(),
-            parts: Sorting::of_parts(sorter).await?,
+            placing: Placing::open(sorter, limits, Place(rules)).await?,
             waiting: None,
             limits,
             header: None,
@@ -89,7 +102,7 @@ impl OrderingStage {
             self.keep_header(id)?;
         }
         let mut encoder = Encoder::new(self.limits);
-        let key = Place::key(&part, &mut encoder)?;
+        let (key, claim) = self.placing.place().claimed(&part, &mut encoder)?;
         self.repetitions.add(encoder.left_out(), place);
         let limit = self.limits.part_bytes;
         if key.as_bytes().len() + comments.text_bytes() > limit {
@@ -98,7 +111,7 @@ impl OrderingStage {
         let row = PartRow::new(key, comments, place);
         let individuals = encoder.into_individuals();
         if individuals.is_empty() {
-            self.parts.push_part(row).await
+            self.placing.push(row, claim).await
         } else {
             Box::pin(self.wait(row, individuals)).await
         }
@@ -138,9 +151,9 @@ impl OrderingStage {
     /// or work, and the errors of the sort.
     pub async fn finish(mut self) -> Result<OrderedOntology, OrderingError> {
         if let Some(waiting) = self.waiting {
-            Box::pin(waiting.finish(&mut self.parts)).await?;
+            Box::pin(waiting.finish(&mut self.placing)).await?;
         }
-        let parts = self.parts.finish().await?;
+        let parts = self.placing.finish().await?;
         Ok(OrderedOntology::new(parts, self.limits, self.repetitions))
     }
 }

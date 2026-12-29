@@ -2,8 +2,10 @@
 
 use {
     crate::{
-        Group, OntologyPart, OrderingError,
+        Group, OntologyPart, OrderingError, OrderingLimits, OrderingRules,
+        anonymous::Digest,
         code::{Code, Decoder, Encoder},
+        pair::Pair,
         row::PartKey,
     },
     iri_rfc3987::Iri,
@@ -51,10 +53,68 @@ impl Subject<'_> {
     }
 }
 
-/// The first part of a key.
-pub(crate) struct Place;
+/// What the place of a part has to do with declarations.
+pub(crate) enum Claim {
+    Nothing,
+    /// The part declares this entity.
+    Declares(Digest),
+    /// The part goes to the first of these entities that is declared. Until
+    /// that is known, its key has the last group.
+    First(Pair),
+}
+
+/// Gives the parts their keys. The first part of a key is the place.
+#[derive(Clone, Copy)]
+pub(crate) struct Place(pub(crate) OrderingRules);
 
 impl Place {
+    /// The key of `part`, and what it has to do with declarations.
+    pub(crate) fn claimed(
+        self,
+        part: &OntologyPart,
+        encoder: &mut Encoder,
+    ) -> Result<(PartKey, Claim), OrderingError> {
+        let mut claim = Claim::Nothing;
+        if self.0.pairs_by_declaration
+            && let OntologyPart::Axiom(axiom) = part
+        {
+            if Self::is_symmetric(axiom) {
+                let key = Self::unplaced(part, encoder)?;
+                let pair = Self::pair(&key)?;
+                return Ok((key, pair.map_or(Claim::Nothing, Claim::First)));
+            }
+            if let Axiom::Declaration { entity, .. } = &**axiom {
+                claim = Claim::Declares(Digest::of_entity(entity, encoder.limits())?);
+            }
+        }
+        Ok((Self::key(part, encoder)?, claim))
+    }
+
+    /// The key of a pair in the group of its operand with this number. `key`
+    /// has the last group.
+    pub(crate) fn beside(
+        key: &PartKey,
+        operand: u8,
+        limits: OrderingLimits,
+    ) -> Result<PartKey, OrderingError> {
+        let pair = Self::pair(key)?.ok_or(OrderingError::DamagedRow)?;
+        let mut entities = pair.entities().filter(|(at, _)| *at == operand);
+        let (_, entity) = entities.next().ok_or(OrderingError::DamagedRow)?;
+        let mut encoder = Encoder::new(limits);
+        Subject::write(Some(&Subject::Name(entity.iri())), &mut encoder)?;
+        let content = key.as_bytes().get(1..);
+        encoder.append(content.ok_or(OrderingError::DamagedRow)?);
+        Ok(PartKey::new(encoder.take()))
+    }
+
+    /// The entities in the part with this key, if it is a pair.
+    fn pair(key: &PartKey) -> Result<Option<Pair>, OrderingError> {
+        Ok(match Self::read(key)? {
+            (_, OntologyPart::Axiom(axiom)) => Pair::of(&axiom),
+            _ => None,
+        })
+    }
+
     pub(crate) fn key(
         part: &OntologyPart,
         encoder: &mut Encoder,
@@ -169,7 +229,7 @@ impl Place {
 
     /// The first operand of a symmetric axiom that has two. Names are before
     /// expressions, so if one of them has a name, the first has.
-    fn pair<T>(operands: &[T]) -> Option<&T> {
+    fn first<T>(operands: &[T]) -> Option<&T> {
         match operands {
             [first, _] => Some(first),
             _ => None,
@@ -219,22 +279,22 @@ impl Place {
                 AnnotationSubject::AnonymousIndividual(node) => Some(Subject::Individual(node)),
             },
             Axiom::EquivalentClasses { classes, .. } | Axiom::DisjointClasses { classes, .. } => {
-                Self::pair(classes).and_then(Self::class)
+                Self::first(classes).and_then(Self::class)
             }
             Axiom::EquivalentObjectProperties { properties, .. }
             | Axiom::DisjointObjectProperties { properties, .. } => {
-                Self::pair(properties).and_then(Self::property)
+                Self::first(properties).and_then(Self::property)
             }
             Axiom::InverseObjectProperties { properties, .. } => {
-                Self::pair(properties.as_slice()).and_then(Self::property)
+                Self::first(properties.as_slice()).and_then(Self::property)
             }
             Axiom::EquivalentDataProperties { properties, .. }
             | Axiom::DisjointDataProperties { properties, .. } => {
-                Self::pair(properties).map(Subject::Name)
+                Self::first(properties).map(Subject::Name)
             }
             Axiom::SameIndividual { individuals, .. }
             | Axiom::DifferentIndividuals { individuals, .. } => {
-                Self::pair(individuals).map(Self::individual)
+                Self::first(individuals).map(Self::individual)
             }
         }
     }

@@ -169,7 +169,37 @@ axioms in them, but differs in these points:
   of an entity also declares it.
 - An axiom with two names, such as `EquivalentClasses(ex:Teapot ex:Theepot)`, is
   a clause in the frame of the first one only if that frame is open. Otherwise it
-  stands on its own.
+  stands on its own. [Another order](#for-a-syntax-with-frames) puts it in a frame
+  that is there.
 - Some axioms have no place in that syntax at all: a `SubClassOf` or `HasKey`
   whose subject is an expression, an annotated declaration, and the domain,
   range or characteristic of an inverse property. A writer has to refuse them.
+
+## For a syntax with frames
+
+This ontology declares the teapot, but not the jug, which another ontology does:
+
+```text
+DisjointClasses(ex:Jug ex:Teapot)
+
+Declaration(Class(ex:Teapot))
+SubClassOf(ex:Teapot ex:Pot)
+```
+
+The first axiom is about the jug, but a frame for the jug would declare it. A
+writer can choose another order in `OrderingRules`, and open the stage with
+`OrderingStage::open_with`. Without a choice, the order is the one above.
+
+**`with_pairs_by_declaration`** puts a symmetric axiom with two operands in the
+group of the first one that the ontology declares:
+
+```text
+Declaration(Class(ex:Teapot))
+SubClassOf(ex:Teapot ex:Pot)
+DisjointClasses(ex:Jug ex:Teapot)
+```
+
+- The declaration has to be of the kind that the axiom is about. For
+  `DisjointClasses` that is a class, and for `SameIndividual` an individual.
+- If the ontology declares neither operand, the axiom is in the last group.
+- The declaration can come after the axiom.
