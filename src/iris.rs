@@ -13,13 +13,23 @@ use {
 };
 
 /// What an IRI is for, in the part that has it.
+///
+/// New roles can come. An IRI with a role that you do not know is best treated
+/// as a [`Term`](Self::Term).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IriRole {
     /// The address of an ontology: of this one, of its version, or of one that
     /// it imports.
     Address,
-    /// The name of a class, property, datatype, facet or individual.
+    /// The name of a class, property, datatype or individual.
     Term,
+    /// The datatype of a literal. Some syntaxes always write it in full, or
+    /// have a short form without it.
+    LiteralDatatype,
+    /// The name of a facet. Some syntaxes always write it in full, or have a
+    /// word or sign for it.
+    Facet,
     /// What an annotation assertion is about. That can be anything with an
     /// IRI, but most often it is a term.
     Subject,
@@ -182,9 +192,12 @@ impl Iris for Cardinality {
 impl Iris for OwlLiteral {
     fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
         match self.metadata().facets() {
-            LiteralFacets::None => self.metadata().datatype().visit(walk),
-            LiteralFacets::Language(_) | LiteralFacets::Directional { .. } => Ok(()),
+            LiteralFacets::None => {
+                (walk.see)(IriRole::LiteralDatatype, self.metadata().datatype());
+            }
+            LiteralFacets::Language(_) | LiteralFacets::Directional { .. } => {}
         }
+        Ok(())
     }
 }
 
@@ -216,7 +229,7 @@ impl Iris for UnaryDataRange {
 
 impl Iris for FacetRestriction {
     fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
-        self.facet().visit(walk)?;
+        (walk.see)(IriRole::Facet, self.facet());
         self.value().visit(walk)
     }
 }

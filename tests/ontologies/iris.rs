@@ -57,6 +57,7 @@ async fn an_iri_has_a_role() {
 Import(ex:i)
 Annotation(ex:p ex:page)
 AnnotationAssertion(Annotation(ex:q \"1\"^^ex:D) ex:p ex:A ex:page)
+DataPropertyRange(ex:r DatatypeRestriction(ex:T ex:f \"1\"^^ex:D))
 ClassAssertion(ObjectOneOf(ex:a _:x) _:y)
 )",
     )
@@ -70,7 +71,13 @@ ClassAssertion(ObjectOneOf(ex:a _:x) _:y)
             (IriRole::Term, "p"),
             (IriRole::Value, "page"),
             (IriRole::Term, "q"),
-            (IriRole::Term, "D"),
+            (IriRole::LiteralDatatype, "D"),
+        ],
+        &[
+            (IriRole::Term, "r"),
+            (IriRole::Term, "T"),
+            (IriRole::Facet, "f"),
+            (IriRole::LiteralDatatype, "D"),
         ],
         &[(IriRole::Term, "a")],
     ];
