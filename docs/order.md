@@ -203,3 +203,15 @@ DisjointClasses(ex:Jug ex:Teapot)
   `DisjointClasses` that is a class, and for `SameIndividual` an individual.
 - If the ontology declares neither operand, the axiom is in the last group.
 - The declaration can come after the axiom.
+
+**`with_keys_among_classes`** makes a difference if an IRI names a class and also
+a property or a datatype. `HasKey` is about the class, so it stands with the
+other axioms about the class, before those about the property:
+
+```text
+SubClassOf(ex:Weight ex:Quality)
+HasKey(ex:Weight () (ex:grams))
+FunctionalDataProperty(ex:Weight)
+```
+
+Without it, the last two are the other way round.

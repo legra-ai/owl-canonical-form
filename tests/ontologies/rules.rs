@@ -9,6 +9,7 @@ use {
 };
 
 const PAIRS: OrderingRules = OrderingRules::new().with_pairs_by_declaration();
+const KEYS: OrderingRules = OrderingRules::new().with_keys_among_classes();
 
 /// As [`check`], with `rules`.
 async fn check_with(rules: OrderingRules, axioms: &str, expected: &str) {
@@ -213,4 +214,61 @@ async fn a_million_declarations_can_follow_the_pairs() {
     }
     assert_eq!(declared, (0..COUNT).filter(|n| n % 3 != 0).count());
     assert_eq!(pairs, COUNT / PAIR_EVERY);
+}
+
+#[tokio::test]
+async fn a_key_stands_with_the_axioms_about_its_class() {
+    let axioms = "HasKey(ex:A (ex:p) ()) FunctionalObjectProperty(ex:A) ClassAssertion(ex:C ex:A)
+        DatatypeDefinition(ex:A xsd:string) DisjointUnion(ex:A ex:B ex:C) SubClassOf(ex:A ex:B)
+        Declaration(Class(ex:A)) FunctionalDataProperty(ex:A)
+        HasKey(ObjectHasSelf(ex:p) (ex:p) ())";
+    check_with(
+        KEYS,
+        axioms,
+        "Declaration(Class(ex:A))
+SubClassOf(ex:A ex:B)
+DisjointUnion(ex:A ex:B ex:C)
+HasKey(ex:A (ex:p) ())
+FunctionalObjectProperty(ex:A)
+FunctionalDataProperty(ex:A)
+DatatypeDefinition(ex:A xsd:string)
+ClassAssertion(ex:C ex:A)
+
+HasKey(ObjectHasSelf(ex:p) (ex:p) ())
+",
+    )
+    .await;
+    check(
+        axioms,
+        "Declaration(Class(ex:A))
+SubClassOf(ex:A ex:B)
+DisjointUnion(ex:A ex:B ex:C)
+FunctionalObjectProperty(ex:A)
+FunctionalDataProperty(ex:A)
+DatatypeDefinition(ex:A xsd:string)
+HasKey(ex:A (ex:p) ())
+ClassAssertion(ex:C ex:A)
+
+HasKey(ObjectHasSelf(ex:p) (ex:p) ())
+",
+    )
+    .await;
+}
+
+/// With both choices, a pair has its place among the axioms of its group.
+#[tokio::test]
+async fn the_choices_go_together() {
+    check_with(
+        PAIRS.with_keys_among_classes(),
+        "HasKey(ex:B (ex:p) ()) DisjointClasses(ex:A ex:B) InverseObjectProperties(ex:A ex:B)
+        Declaration(Class(ex:B)) Declaration(ObjectProperty(ex:B)) SubClassOf(ex:B ex:C)",
+        "Declaration(Class(ex:B))
+Declaration(ObjectProperty(ex:B))
+SubClassOf(ex:B ex:C)
+DisjointClasses(ex:A ex:B)
+HasKey(ex:B (ex:p) ())
+InverseObjectProperties(ex:A ex:B)
+",
+    )
+    .await;
 }

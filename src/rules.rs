@@ -5,6 +5,7 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OrderingRules {
     pub(crate) pairs_by_declaration: bool,
+    pub(crate) keys_among_classes: bool,
 }
 
 impl OrderingRules {
@@ -13,6 +14,7 @@ impl OrderingRules {
     pub const fn new() -> Self {
         Self {
             pairs_by_declaration: false,
+            keys_among_classes: false,
         }
     }
 
@@ -27,6 +29,15 @@ impl OrderingRules {
     #[must_use]
     pub const fn with_pairs_by_declaration(mut self) -> Self {
         self.pairs_by_declaration = true;
+        self
+    }
+
+    /// Put `HasKey` directly behind the other axioms about a class. Without
+    /// this, axioms about properties and datatypes are between them if an IRI
+    /// names a class and one of those.
+    #[must_use]
+    pub const fn with_keys_among_classes(mut self) -> Self {
+        self.keys_among_classes = true;
         self
     }
 }

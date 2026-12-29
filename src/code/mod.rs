@@ -19,6 +19,7 @@ mod properties;
 mod sequences;
 
 pub(crate) use {
+    axioms::mark_among_classes,
     decoder::{Damaged, Decoder},
     encoder::{Code, Encoder},
     individuals::{Labels, Names},

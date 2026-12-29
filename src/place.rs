@@ -4,7 +4,7 @@ use {
     crate::{
         Group, OntologyPart, OrderingError, OrderingLimits, OrderingRules,
         anonymous::Digest,
-        code::{Code, Decoder, Encoder},
+        code::{Code, Decoder, Encoder, mark_among_classes},
         pair::Pair,
         row::PartKey,
     },
@@ -64,7 +64,7 @@ pub(crate) enum Claim {
 }
 
 /// Gives the parts their keys. The first part of a key is the place.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct Place(pub(crate) OrderingRules);
 
 impl Place {
@@ -87,7 +87,7 @@ impl Place {
                 claim = Claim::Declares(Digest::of_entity(entity, encoder.limits())?);
             }
         }
-        Ok((Self::key(part, encoder)?, claim))
+        Ok((self.key(part, encoder)?, claim))
     }
 
     /// The key of a pair in the group of its operand with this number. `key`
@@ -115,10 +115,7 @@ impl Place {
         })
     }
 
-    pub(crate) fn key(
-        part: &OntologyPart,
-        encoder: &mut Encoder,
-    ) -> Result<PartKey, OrderingError> {
+    fn key(self, part: &OntologyPart, encoder: &mut Encoder) -> Result<PartKey, OrderingError> {
         match part {
             OntologyPart::Header(id) => {
                 encoder.tag(Section::Header as u8);
@@ -136,6 +133,9 @@ impl Place {
                 axiom.encode(encoder)?;
                 let content = encoder.take();
                 Self::group(axiom, &content, encoder)?;
+                if self.0.keys_among_classes {
+                    encoder.append(mark_among_classes(&content));
+                }
                 encoder.append(&content);
             }
         }
@@ -149,7 +149,7 @@ impl Place {
         encoder: &mut Encoder,
     ) -> Result<PartKey, OrderingError> {
         let OntologyPart::Axiom(axiom) = part else {
-            return Self::key(part, encoder);
+            return Self::default().key(part, encoder);
         };
         encoder.tag(Section::General as u8);
         axiom.encode(encoder)?;
