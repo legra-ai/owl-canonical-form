@@ -4,22 +4,37 @@ use {
     crate::{Budget, OntologyPart, OrderingError, OrderingLimits},
     iri_rfc3987::Iri,
     owl_structural_model::{
-        Annotation, AnnotationSubject, AnnotationValue, AxiomAnnotations, Cardinality, DataRange,
-        Entity, FacetRestriction, Individual, KeyProperties, ObjectPropertyExpression, OntologyId,
-        OperandList, OperandSet, OwlLiteral, SubObjectPropertyExpression, UnaryDataRange,
-        UnorderedPair,
+        Annotation, AnnotationSubject, AnnotationValue, AxiomAnnotations, BuiltInEntity,
+        Cardinality, ClassExpression, DataRange, Entity, FacetRestriction, Individual,
+        KeyProperties, ObjectPropertyExpression, OntologyId, OperandList, OperandSet, OwlLiteral,
+        SubObjectPropertyExpression, UnaryDataRange, UnorderedPair, VocabularyTerm,
     },
     rdf_structural_model::LiteralFacets,
 };
 
 /// What an IRI is for, in the part that has it.
+///
+/// New roles can come. An IRI with a role that you do not know is best treated
+/// as a [`Term`](Self::Term).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IriRole {
     /// The address of an ontology: of this one, of its version, or of one that
     /// it imports.
     Address,
-    /// The name of a class, property, datatype, facet or individual.
+    /// The name of a class, property, datatype or individual.
     Term,
+    /// The datatype of a literal. Some syntaxes always write it in full, or
+    /// have a short form without it.
+    LiteralDatatype,
+    /// The name of a facet. Some syntaxes always write it in full, or have a
+    /// word or sign for it.
+    Facet,
+    /// The `owl:Thing` or `rdfs:Literal` at the end of a cardinality, as in
+    /// `ObjectMinCardinality(1 ex:p owl:Thing)`. It says the same as no last
+    /// operand, so a syntax can leave it out. The ontology does not tell
+    /// whether its document had one.
+    ImpliedOperand,
     /// What an annotation assertion is about. That can be anything with an
     /// IRI, but most often it is a term.
     Subject,
@@ -60,6 +75,13 @@ impl<'s, 'a> Walk<'s, 'a> {
         let visited = visit(self);
         self.depth -= 1;
         visited
+    }
+
+    /// The operand at the end of a cardinality, if it stands for everything.
+    pub(crate) fn implied(&mut self, operand: &'a impl LastOperand) {
+        if let Some(iri) = operand.implied() {
+            (self.see)(IriRole::ImpliedOperand, iri);
+        }
     }
 }
 
@@ -171,6 +193,30 @@ impl Iris for KeyProperties {
     }
 }
 
+/// What can end a cardinality.
+pub(crate) trait LastOperand {
+    /// Its IRI, if it stands for everything, as a missing operand does.
+    fn implied(&self) -> Option<&Iri<String>>;
+}
+
+impl LastOperand for ClassExpression {
+    fn implied(&self) -> Option<&Iri<String>> {
+        match self {
+            Self::Named(iri) if BuiltInEntity::Thing.names(iri) => Some(iri),
+            _ => None,
+        }
+    }
+}
+
+impl LastOperand for DataRange {
+    fn implied(&self) -> Option<&Iri<String>> {
+        match self {
+            Self::Datatype(iri) if BuiltInEntity::Literal.names(iri) => Some(iri),
+            _ => None,
+        }
+    }
+}
+
 impl Iris for Cardinality {
     fn visit<'a>(&'a self, _: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
         Ok(())
@@ -182,9 +228,12 @@ impl Iris for Cardinality {
 impl Iris for OwlLiteral {
     fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
         match self.metadata().facets() {
-            LiteralFacets::None => self.metadata().datatype().visit(walk),
-            LiteralFacets::Language(_) | LiteralFacets::Directional { .. } => Ok(()),
+            LiteralFacets::None => {
+                (walk.see)(IriRole::LiteralDatatype, self.metadata().datatype());
+            }
+            LiteralFacets::Language(_) | LiteralFacets::Directional { .. } => {}
         }
+        Ok(())
     }
 }
 
@@ -216,7 +265,7 @@ impl Iris for UnaryDataRange {
 
 impl Iris for FacetRestriction {
     fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
-        self.facet().visit(walk)?;
+        (walk.see)(IriRole::Facet, self.facet());
         self.value().visit(walk)
     }
 }

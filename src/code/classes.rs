@@ -4,7 +4,7 @@ use {
     super::{Code, Damaged, Decoder, Encoder},
     crate::{
         OrderingError,
-        iris::{Iris, Walk},
+        iris::{Iris, LastOperand, Walk},
     },
     owl_structural_model::{Cardinality, ClassExpression},
 };
@@ -42,6 +42,24 @@ macro_rules! class_code {
         impl Iris for ClassExpression {
             fn visit<'a>(&'a self, walk: &mut Walk<'_, 'a>) -> Result<(), OrderingError> {
                 walk.nested(|walk| match self {
+                    Self::ObjectMinCardinality { property, filler, .. }
+                    | Self::ObjectMaxCardinality { property, filler, .. }
+                    | Self::ObjectExactCardinality { property, filler, .. }
+                        if filler.implied().is_some() =>
+                    {
+                        property.visit(walk)?;
+                        walk.implied(filler.as_ref());
+                        Ok(())
+                    }
+                    Self::DataMinCardinality { property, range, .. }
+                    | Self::DataMaxCardinality { property, range, .. }
+                    | Self::DataExactCardinality { property, range, .. }
+                        if range.as_data_range().implied().is_some() =>
+                    {
+                        property.visit(walk)?;
+                        walk.implied(range.as_data_range());
+                        Ok(())
+                    }
                     $(Self::$form(operands) => operands.visit(walk),)*
                     $(Self::$restriction { $($operand),* } => {
                         $($operand.visit(walk)?;)*
