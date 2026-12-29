@@ -9,5 +9,6 @@ mod order;
 mod random;
 mod refused;
 mod renamed;
+mod rules;
 mod scale;
 mod support;

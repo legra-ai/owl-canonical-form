@@ -1,7 +1,9 @@
 //! [`OrderedOntology`]: the parts of an ontology in document order.
 
 use crate::{
-    Budget, Group, OrderedPart, OrderingError, OrderingLimits, PartComments, Repetitions,
+    Budget, Group, OntologyPart, OrderedPart, OrderingError, OrderingLimits, PartComments,
+    Repetitions,
+    pair::Pair,
     place::Place,
     row::{PartKey, PartRow, SourcePlace},
     session::Sorted,
@@ -44,8 +46,8 @@ impl OrderedOntology {
         };
         let place = row.place();
         let (key, comments) = row.into_parts();
-        let comments = self.merge_copies(&key, comments, place).await?;
         let (group, part) = Place::read(&key)?;
+        let comments = self.merge_copies(&key, &part, comments, place).await?;
         let starts_group = self.group.as_ref() != Some(&group);
         if starts_group {
             self.group = Some(group.clone());
@@ -61,6 +63,7 @@ impl OrderedOntology {
     async fn merge_copies(
         &mut self,
         key: &PartKey,
+        part: &OntologyPart,
         mut comments: PartComments,
         mut first: Option<SourcePlace>,
     ) -> Result<PartComments, OrderingError> {
@@ -70,7 +73,8 @@ impl OrderedOntology {
             // Copies come in any order, and the first one is not a repetition.
             let repeated = first.max(copy.place());
             first = first.min(copy.place());
-            self.repetitions.parts.add(1, repeated);
+            let is_pair = Pair::is_repeated_in_frames(part);
+            self.repetitions.add_part(is_pair, repeated);
             let (_, more) = copy.into_parts();
             bytes += more.text_bytes();
             if bytes > limit {

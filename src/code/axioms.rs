@@ -12,6 +12,24 @@ use {
 /// The annotations of an entity come after its declarations.
 const ANNOTATION_ASSERTION: u8 = 2;
 
+const DISJOINT_UNION: u8 = 6;
+
+const HAS_KEY: u8 = 27;
+
+/// Comes after every IRI, because no UTF-8 text has this byte.
+const AFTER_IRIS: u8 = 0xFF;
+
+/// The bytes before those of an axiom that put it directly behind the other
+/// axioms about a class, if it is a `HasKey`. The labels of anonymous
+/// individuals follow from the tags, so another tag could change them.
+pub(crate) fn mark_among_classes(axiom: &[u8]) -> &'static [u8] {
+    if axiom.first() == Some(&HAS_KEY) {
+        &[DISJOINT_UNION, AFTER_IRIS]
+    } else {
+        &[]
+    }
+}
+
 /// Gives each kind of axiom its place in a group, and the order of its
 /// operands. Its annotations come last, so an axiom without annotations is
 /// before the same one with annotations.
@@ -43,6 +61,10 @@ macro_rules! axiom_code {
                         value: Code::decode(input)?,
                         annotations: Code::decode(input)?,
                     }),
+                    DISJOINT_UNION if input.is_next(AFTER_IRIS) => {
+                        input.tag()?;
+                        Self::decode(input)
+                    }
                     $($tag => Ok(Self::$kind {
                         $($operand: Code::decode(input)?,)*
                         annotations: Code::decode(input)?,

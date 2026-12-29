@@ -3,8 +3,8 @@
 use {
     iri_rfc3987::Iri,
     owl_canonical_form::{
-        Group, OntologyPart, OrderedPart, OrderingError, OrderingLimits, OrderingStage,
-        PartComments, Repetitions,
+        Group, OntologyPart, OrderedPart, OrderingError, OrderingLimits, OrderingRules,
+        OrderingStage, PartComments, Repetitions,
     },
     owl_functional_codec::{
         CommentPlace, Event, FunctionalReader, FunctionalWriter, Limits, StructureLimits,
@@ -160,7 +160,16 @@ impl Document {
         sorter: &SorterHandle,
         limits: OrderingLimits,
     ) -> Result<Ordered, OrderingError> {
-        let mut stage = OrderingStage::open(sorter, limits).await?;
+        self.collect(OrderingStage::open(sorter, limits).await?)
+            .await
+    }
+
+    pub async fn order_by(&self, sorter: &SorterHandle, rules: OrderingRules) -> Ordered {
+        let stage = OrderingStage::open_with(sorter, OrderingLimits::default(), rules).await;
+        self.collect(stage.unwrap()).await.unwrap()
+    }
+
+    async fn collect(&self, mut stage: OrderingStage) -> Result<Ordered, OrderingError> {
         for (part, comments) in self.0.clone() {
             stage.insert(part, comments).await?;
         }

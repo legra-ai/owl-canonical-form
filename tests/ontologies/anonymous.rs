@@ -203,3 +203,32 @@ async fn only_what_an_individual_says_changes_its_label() {
         assert_ne!(label(more).await, alone, "{more}");
     }
 }
+
+/// These individuals say the same, so the axioms that mention them decide which
+/// is first. The kinds of those axioms count, and their numbers must not change.
+#[tokio::test]
+async fn the_kind_of_an_axiom_keeps_its_effect_on_the_labels() {
+    check(
+        "ReflexiveObjectProperty(Annotation(ex:n _:a) ex:p)
+        FunctionalDataProperty(Annotation(ex:n _:b) ex:d)
+        HasKey(Annotation(ex:n _:c) ex:A (ex:p) ())
+        DatatypeDefinition(Annotation(ex:n _:d) ex:D xsd:string)
+        SubAnnotationPropertyOf(Annotation(ex:n _:e) ex:n ex:m)
+        DisjointUnion(Annotation(ex:n _:f) ex:A ex:B ex:C)
+        DifferentIndividuals(Annotation(ex:n _:g) ex:a ex:b)",
+        "DisjointUnion(Annotation(ex:n _:caf1349b9f5f9a1a6-5) ex:A ex:B ex:C)
+HasKey(Annotation(ex:n _:caf1349b9f5f9a1a6-7) ex:A (ex:p) ())
+
+DatatypeDefinition(Annotation(ex:n _:caf1349b9f5f9a1a6-3) ex:D xsd:string)
+
+DifferentIndividuals(Annotation(ex:n _:caf1349b9f5f9a1a6-2) ex:a ex:b)
+
+FunctionalDataProperty(Annotation(ex:n _:caf1349b9f5f9a1a6-6) ex:d)
+
+SubAnnotationPropertyOf(Annotation(ex:n _:caf1349b9f5f9a1a6-4) ex:n ex:m)
+
+ReflexiveObjectProperty(Annotation(ex:n _:caf1349b9f5f9a1a6) ex:p)
+",
+    )
+    .await;
+}

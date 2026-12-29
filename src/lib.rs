@@ -6,10 +6,13 @@ mod error;
 mod iris;
 mod limits;
 mod ordered;
+mod pair;
 mod part;
 mod place;
+mod placing;
 mod repetitions;
 mod row;
+mod rules;
 mod session;
 mod stage;
 
@@ -20,5 +23,6 @@ pub use {
     ordered::OrderedOntology,
     part::{Group, OntologyPart, OrderedPart, PartComments},
     repetitions::{Repeated, Repetitions},
+    rules::OrderingRules,
     stage::OrderingStage,
 };

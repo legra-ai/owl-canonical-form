@@ -74,6 +74,10 @@ impl Encoder {
         self.bytes.extend_from_slice(bytes);
     }
 
+    pub(crate) const fn limits(&self) -> OrderingLimits {
+        self.limits
+    }
+
     /// What was left out of the sets.
     pub(crate) const fn left_out(&self) -> LeftOut {
         self.left_out
