@@ -3,7 +3,7 @@
 use {
     super::{Code, Damaged, Decoder, Encoder},
     crate::{
-        OrderingError,
+        OrderingError, OrderingRules,
         iris::{Iris, Walk},
     },
     owl_structural_model::Axiom,
@@ -16,17 +16,18 @@ const DISJOINT_UNION: u8 = 6;
 
 const HAS_KEY: u8 = 27;
 
-/// Comes after every IRI, because no UTF-8 text has this byte.
-const AFTER_IRIS: u8 = 0xFF;
+/// Comes after every IRI, because no UTF-8 text has this byte. An anonymous
+/// individual, which can be the subject of an annotation, starts with another.
+const AFTER_IRIS: u8 = 0xFE;
 
-/// The bytes before those of an axiom that put it directly behind the other
-/// axioms about a class, if it is a `HasKey`. The labels of anonymous
-/// individuals follow from the tags, so another tag could change them.
-pub(crate) fn mark_among_classes(axiom: &[u8]) -> &'static [u8] {
-    if axiom.first() == Some(&HAS_KEY) {
-        &[DISJOINT_UNION, AFTER_IRIS]
-    } else {
-        &[]
+/// The bytes before those of an axiom that give it the place that `rules` ask
+/// for: directly behind all axioms with the tag in the first byte. The labels of
+/// anonymous individuals follow from the tags, so another tag could change them.
+pub(crate) fn place_mark(axiom: &[u8], rules: OrderingRules) -> &'static [u8] {
+    match axiom.first() {
+        Some(&HAS_KEY) if rules.keys_among_classes => &[DISJOINT_UNION, AFTER_IRIS],
+        Some(&DISJOINT_UNION) if rules.disjoint_unions_first => &[ANNOTATION_ASSERTION, AFTER_IRIS],
+        _ => &[],
     }
 }
 
@@ -55,16 +56,16 @@ macro_rules! axiom_code {
 
             fn decode(input: &mut Decoder<'_>) -> Result<Self, Damaged> {
                 match input.tag()? {
+                    ANNOTATION_ASSERTION | DISJOINT_UNION if input.is_next(AFTER_IRIS) => {
+                        input.tag()?;
+                        Self::decode(input)
+                    }
                     ANNOTATION_ASSERTION => Ok(Self::AnnotationAssertion {
                         subject: Code::decode(input)?,
                         property: input.annotation_property()?,
                         value: Code::decode(input)?,
                         annotations: Code::decode(input)?,
                     }),
-                    DISJOINT_UNION if input.is_next(AFTER_IRIS) => {
-                        input.tag()?;
-                        Self::decode(input)
-                    }
                     $($tag => Ok(Self::$kind {
                         $($operand: Code::decode(input)?,)*
                         annotations: Code::decode(input)?,

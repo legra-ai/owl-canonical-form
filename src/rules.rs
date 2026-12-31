@@ -6,6 +6,7 @@
 pub struct OrderingRules {
     pub(crate) pairs_by_declaration: bool,
     pub(crate) keys_among_classes: bool,
+    pub(crate) disjoint_unions_first: bool,
 }
 
 impl OrderingRules {
@@ -15,6 +16,7 @@ impl OrderingRules {
         Self {
             pairs_by_declaration: false,
             keys_among_classes: false,
+            disjoint_unions_first: false,
         }
     }
 
@@ -38,6 +40,16 @@ impl OrderingRules {
     #[must_use]
     pub const fn with_keys_among_classes(mut self) -> Self {
         self.keys_among_classes = true;
+        self
+    }
+
+    /// Put `DisjointUnion` before all other axioms about a class, directly
+    /// behind its declarations and annotations. Two of the three OWL API
+    /// versions that we tried, 4.5.29 and 5.5.1 but not 5.1.20, do not open a
+    /// frame in Manchester syntax with `DisjointUnionOf:` behind another clause.
+    #[must_use]
+    pub const fn with_disjoint_unions_first(mut self) -> Self {
+        self.disjoint_unions_first = true;
         self
     }
 }

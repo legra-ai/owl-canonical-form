@@ -4,7 +4,7 @@ use {
     crate::{
         Group, OntologyPart, OrderingError, OrderingLimits, OrderingRules,
         anonymous::Digest,
-        code::{Code, Decoder, Encoder, mark_among_classes},
+        code::{Code, Decoder, Encoder, place_mark},
         pair::Pair,
         row::PartKey,
     },
@@ -133,9 +133,7 @@ impl Place {
                 axiom.encode(encoder)?;
                 let content = encoder.take();
                 Self::group(axiom, &content, encoder)?;
-                if self.0.keys_among_classes {
-                    encoder.append(mark_among_classes(&content));
-                }
+                encoder.append(place_mark(&content, self.0));
                 encoder.append(&content);
             }
         }
