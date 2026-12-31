@@ -10,6 +10,7 @@ use {
 
 const PAIRS: OrderingRules = OrderingRules::new().with_pairs_by_declaration();
 const KEYS: OrderingRules = OrderingRules::new().with_keys_among_classes();
+const UNIONS: OrderingRules = OrderingRules::new().with_disjoint_unions_first();
 
 /// As [`check`], with `rules`.
 async fn check_with(rules: OrderingRules, axioms: &str, expected: &str) {
@@ -253,6 +254,73 @@ HasKey(ObjectHasSelf(ex:p) (ex:p) ())
 ",
     )
     .await;
+}
+
+/// The annotations stay in front of it, as many as there are.
+#[tokio::test]
+async fn a_disjoint_union_comes_before_the_other_axioms_about_its_class() {
+    let axioms = "HasKey(ex:A (ex:p) ()) DisjointClasses(ex:A ex:D) EquivalentClasses(ex:A ex:C)
+        SubClassOf(ex:A ex:B) DisjointUnion(ex:A ex:Y ex:X) DisjointUnion(ex:A ex:B ex:C)
+        DisjointUnion(Annotation(ex:note \"b\") ex:A ex:B ex:C) Declaration(Class(ex:A))
+        FunctionalObjectProperty(ex:A) AnnotationAssertion(ex:note ex:A \"a\")
+        AnnotationAssertion(ex:zeta ex:A \"z\")";
+    let start = "Declaration(Class(ex:A))
+AnnotationAssertion(ex:note ex:A \"a\")
+AnnotationAssertion(ex:zeta ex:A \"z\")
+";
+    let unions = "DisjointUnion(ex:A ex:B ex:C)
+DisjointUnion(Annotation(ex:note \"b\") ex:A ex:B ex:C)
+DisjointUnion(ex:A ex:X ex:Y)
+";
+    let others = "SubClassOf(ex:A ex:B)
+EquivalentClasses(ex:A ex:C)
+DisjointClasses(ex:A ex:D)
+";
+    let key = "HasKey(ex:A (ex:p) ())\n";
+    let property = "FunctionalObjectProperty(ex:A)\n";
+    check_with(
+        UNIONS,
+        axioms,
+        &[start, unions, others, property, key].concat(),
+    )
+    .await;
+    check_with(
+        UNIONS.with_keys_among_classes(),
+        axioms,
+        &[start, unions, others, key, property].concat(),
+    )
+    .await;
+    check(axioms, &[start, others, unions, property, key].concat()).await;
+}
+
+/// Its comments go with it, and an anonymous individual keeps its label.
+#[tokio::test]
+async fn a_disjoint_union_takes_its_comments_along() {
+    let text = "SubClassOf(ex:A ex:B)
+        # Above.
+        DisjointUnion(Annotation(ex:note _:x) ex:A ex:B ex:C) # Beside.
+        # About the last.
+        EquivalentClasses(ex:A ex:C)
+        AnnotationAssertion(ex:note ex:A _:x) AnnotationAssertion(ex:note _:x \"x\")";
+    let document = Document::axioms(text).await;
+    let usual = document.order().await.text().await;
+    let ordered = document.order_by(&sorter(64 << 20), UNIONS).await;
+    let text = ordered.text().await;
+    let (_, rest) = text.split_once("\n# Above.\nDisjointUnion(").unwrap();
+    let (union, rest) = rest.split_once('\n').unwrap();
+    assert!(union.ends_with(" ex:A ex:B ex:C) # Beside."), "{text}");
+    assert!(
+        rest.starts_with(
+            "SubClassOf(ex:A ex:B)\n# About the last.\nEquivalentClasses(ex:A ex:C)\n"
+        ),
+        "{text}"
+    );
+    let lines = |text: &str| {
+        let mut lines: Vec<_> = text.lines().map(str::to_owned).collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(lines(&text), lines(&usual));
 }
 
 /// With both choices, a pair has its place among the axioms of its group.

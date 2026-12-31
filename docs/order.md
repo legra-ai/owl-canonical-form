@@ -215,3 +215,17 @@ FunctionalDataProperty(ex:Weight)
 ```
 
 Without it, the last two are the other way round.
+
+**`with_disjoint_unions_first`** puts `DisjointUnion` before the other axioms
+about its class, directly behind the declaration and the annotations:
+
+```text
+Declaration(Class(ex:Pot))
+AnnotationAssertion(rdfs:label ex:Pot "pot")
+DisjointUnion(ex:Pot ex:Jug ex:Teapot)
+SubClassOf(ex:Pot ex:Ware)
+```
+
+Without it, the last two are the other way round. Versions 4.5.29 and 5.5.1 of
+the OWL API, the library in Protégé, do not open a file in Manchester syntax with
+`DisjointUnionOf:` behind another clause of its frame. Version 5.1.20 does.
