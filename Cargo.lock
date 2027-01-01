@@ -501,9 +501,9 @@ dependencies = [
 
 [[package]]
 name = "owl-functional-codec"
-version = "0.0.31"
+version = "0.0.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e70a3fbd58ef9eb55e89b7e3acb49cced9abeb4049b784fc7190d0363e0f0073"
+checksum = "6ae98ec2fff24bed2884eea1ce8299376b89dad4e7c14de75909c6aaa6285fae"
 dependencies = [
  "iri-namespace",
  "iri-rfc3987",
@@ -634,9 +634,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-canonical-form"
-version = "0.0.20"
+version = "0.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1c99b0399eb58041731c7604ee0278e6ac4d9ed4fdc45c9a413d987f9ce2ede"
+checksum = "74d4f2eeff49441a6375c867c7cffef776d8dd6a7765aa45dc6d46d6ca4826c0"
 dependencies = [
  "blake3",
  "futures-util",

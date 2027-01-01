@@ -17,7 +17,7 @@ blake3 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 iri-rfc3987 = "0.3.22"
 owl-structural-model = "2.3.48"
-rdf-canonical-form = "0.0.20"
+rdf-canonical-form = "0.0.21"
 rdf-structural-model = "0.7.41"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
@@ -25,7 +25,7 @@ sort-governor = "0.4.23"
 thiserror = "2"
 
 [dev-dependencies]
-owl-functional-codec = "0.0.31"
+owl-functional-codec = "0.0.33"
 proptest = "1"
 tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
 
